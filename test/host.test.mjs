@@ -1324,6 +1324,63 @@ test('disabling one tool leaves the server and its other tools available', async
   }
 });
 
+test('a staged selection is saved atomically and re-syncs running agents', async () => {
+  const live = fakeAgent(undefined, 'conv-1');
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    const { status, body } = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: ['dbx'], tools: ['mcp__dbx__query'] },
+    });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(body.disabled, { servers: ['dbx'], tools: ['mcp__dbx__query'] });
+    assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {
+      'conv-1': { servers: ['dbx'], tools: ['mcp__dbx__query'] },
+    });
+    assert.deepEqual(live.restrictions, [
+      { deny: ['mcp__dbx__query', 'mcp__dbx__tables'] },
+    ]);
+
+    // Saving an empty selection clears the conversation entry again.
+    const cleared = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: [], tools: [] },
+    });
+    assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+    assert.deepEqual(cleared.body.disabled, { servers: [], tools: [] });
+    assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {});
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a staged selection is rejected before anything is written when a name is unknown', async () => {
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }],
+  });
+  try {
+    const unknownServer = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: ['nope'], tools: [] },
+    });
+    assert.equal(unknownServer.status, 400);
+    assert.match(unknownServer.body.error, /nope/u);
+
+    const unknownTool = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: [], tools: ['mcp__dbx__nope'] },
+    });
+    assert.equal(unknownTool.status, 400);
+    assert.match(unknownTool.body.error, /mcp__dbx__nope/u);
+    assert.equal(existsSync(conversationsPath(app.dir)), false);
+  } finally {
+    app.dispose();
+  }
+});
+
 test('enabling all clears the conversation entry and restores every tool', async () => {
   const app = await boot(SEED, {
     tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],

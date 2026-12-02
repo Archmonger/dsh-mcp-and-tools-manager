@@ -107,7 +107,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
-| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -334,9 +334,9 @@ Deliberate limits, so you know what you are getting:
 
 ## Per-conversation tools
 
-The **Tools** button at the left of the chat input opens the **Tools for this
-conversation** tab in the right sidebar. It lists every MCP server in the
-workspace and the tools each one currently exposes:
+The **Tools** button at the left of the chat input opens the **Modify Tools**
+tab in the right sidebar. It lists every MCP server in the workspace and the
+tools each one currently exposes:
 
 - switching a **server** off hides all of its tools from that conversation and
   refuses calls to them;
@@ -345,7 +345,8 @@ workspace and the tools each one currently exposes:
   they behave like the rest of the sidebar;
 - built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
   they can be disabled per tool, but not as a whole server;
-- **Enable all** clears every switch for the conversation.
+- changes are staged locally; click **Save** to apply them to the conversation.
+  **Enable all** clears every switch in the draft, and Save is still required.
 
 The settings belong to one conversation. Another conversation keeps its own
 switches, and changing them never touches the MCP connection or the global
@@ -387,7 +388,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (160 assertions)
+node test/run.mjs          # all eight suites (162 assertions)
 ```
 
 | Suite | Coverage |

@@ -7,6 +7,21 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.4] - 2026-12-02
+
+### Changed
+
+- The per-conversation tool switches are now staged locally. Nothing is written
+  to the host until the **Save** button in the tab toolbar is clicked. The
+  toolbar reports unsaved changes, and **Enable all** clears the draft without
+  applying it.
+
+### Added
+
+- `POST /mcp-manager-plus/conversation` accepts a `disabled` object with the
+  complete `servers` and `tools` sets, so one Save applies the whole draft
+  atomically after validating every name.
+
 ## [0.6.3] - 2026-12-02
 
 ### Changed
@@ -452,6 +467,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.4]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.0...v0.6.1
