@@ -60,7 +60,7 @@ profile; substitute your own profile name as needed):
 dsh plugin --profile web add dsh-mcp-manager-plus
 
 # GitHub repository
-dsh plugin --profile web add https://github.com/Archmonger/dsh-mcp-manager-plus.git
+dsh plugin --profile web add https://github.com/Archmonger/dsh-mcp-and-tools-manager.git
 
 # Local directory (clone this repository first; installed as a link, so edits
 # take effect immediately — handy for development)

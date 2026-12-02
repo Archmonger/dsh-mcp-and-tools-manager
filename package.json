@@ -6,7 +6,7 @@
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Archmonger/dsh-mcp-manager-plus.git"
+    "url": "git+https://github.com/Archmonger/dsh-mcp-and-tools-manager.git"
   },
   "type": "module",
   "main": "lib/index.js",
