@@ -7,6 +7,23 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.2] - 2026-12-02
+
+### Changed
+
+- The per-conversation tools panel is now a native **Tools for this
+  conversation** tab in the right sidebar instead of a modal dialog. Server
+  rows use native disclosure elements and individual tools use native checkbox
+  rows, so the page follows the shell's sidebar styling.
+
+### Fixed
+
+- The **Tools** button no longer paints a background fill. The plugin's
+  stylesheet is now refreshed in place when the bundle reloads, so an older
+  release's CSS can no longer keep the old fill alive until a full window
+  reload.
+- The tools glyph is vertically centered with its label.
+
 ## [0.6.1] - 2026-12-02
 
 ### Fixed
@@ -427,6 +444,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.2]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.5.0...v0.5.2

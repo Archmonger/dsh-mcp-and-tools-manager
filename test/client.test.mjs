@@ -162,7 +162,7 @@ function loadClientBundle(options = {}) {
   const slotsStub = {
     inject(key, callback) {
       assert.ok(
-        ['settings.section', 'settings.section.icon', 'conversation.input.left'].includes(key),
+        ['settings.section', 'settings.section.icon', 'conversation.input.left', 'sidebar.right.pane.tab'].includes(key),
         `unexpected slot dependency "${key}"`,
       );
       // An older shell never declares the icon seat, so its injection parks
@@ -173,6 +173,20 @@ function loadClientBundle(options = {}) {
     register(options, component) {
       registrations.push({ options, component });
       return () => {};
+    },
+  };
+
+  const tabs = [];
+  const openedTabs = [];
+  const sidebarTabsStub = {
+    register(definition) {
+      tabs.push(definition);
+      return () => {};
+    },
+  };
+  const sidebarStub = {
+    openTab(kind) {
+      openedTabs.push(kind);
     },
   };
 
@@ -203,12 +217,22 @@ function loadClientBundle(options = {}) {
       effects.push({ label, dispose });
       return dispose;
     },
+    inject(deps, callback) {
+      assert.deepEqual(deps, ['sidebarRight', 'sidebarRightTabs']);
+      callback({
+        slots: slotsStub,
+        sidebarRight: sidebarStub,
+        sidebarRightTabs: sidebarTabsStub,
+        effect: ctx.effect,
+      });
+      return () => {};
+    },
   };
   if (declared.has('slots')) ctx.slots = slotsStub;
   if (declared.has('locale')) ctx.locale = localeStub;
 
   captured.apply(ctx);
-  return { exports: captured, registrations, effects, styles, documentStub, observers, queries };
+  return { exports: captured, registrations, effects, styles, documentStub, observers, queries, tabs, openedTabs };
 }
 
 test('the bundle registers a factory under the package id', () => {
@@ -294,8 +318,23 @@ test('the page label follows the active locale', () => {
   assert.equal(exports.name, 'dsh-mcp-manager-plus');
 });
 
-test('the composer tool control registers into the conversation input seat', () => {
-  const { registrations } = loadClientBundle();
+test('the composer tool control opens the right-sidebar tools tab', () => {
+  const { registrations, tabs, openedTabs } = loadClientBundle();
+  assert.equal(tabs.length, 1, 'the plugin must register one sidebar tab type');
+  assert.equal(tabs[0].id, 'dsh-mcp-manager-plus');
+  assert.equal(tabs[0].kind, 'mcp-tools');
+  assert.equal(tabs[0].priority, 'extension');
+  assert.equal(typeof tabs[0].title, 'function');
+  assert.equal(tabs[0].title(), 'Tools for this conversation');
+
+  const body = registrations.find(
+    (entry) => entry.options?.name === 'sidebar.right.pane.tab',
+  );
+  assert.ok(body, 'the tab body must register into sidebar.right.pane.tab');
+  assert.equal(body.options.key, 'dsh-mcp-manager-plus');
+  assert.equal(body.options.locale, 'dsh-mcp-manager-plus');
+  assert.equal(typeof body.component, 'function');
+
   const composer = registrations.find(
     (entry) => entry.options?.name === 'conversation.input.left',
   );
@@ -303,9 +342,11 @@ test('the composer tool control registers into the conversation input seat', () 
   assert.equal(composer.options.id, 'mcp-tools', 'list slots require an id of their own');
   assert.equal(composer.options.locale, 'dsh-mcp-manager-plus');
   assert.equal(typeof composer.component, 'function');
-  // The seat is session-scoped, so the conversation id arrives through the
-  // inject face rather than through owner props.
-  assert.deepEqual(composer.options.inject('conv-1'), { sessionId: 'conv-1' });
+  const injected = composer.options.inject('conv-1');
+  assert.equal(injected.sessionId, 'conv-1');
+  assert.equal(typeof injected.openTools, 'function');
+  injected.openTools();
+  assert.deepEqual(openedTabs, ['mcp-tools']);
 });
 
 test('the dictionaries are registered for both shipped locales', () => {

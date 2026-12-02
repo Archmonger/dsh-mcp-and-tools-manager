@@ -334,14 +334,15 @@ Deliberate limits, so you know what you are getting:
 
 ## Per-conversation tools
 
-The **Tools** button at the left of the chat input opens a panel for the current
-conversation. It lists every MCP server in the workspace and the tools each one
-currently exposes:
+The **Tools** button at the left of the chat input opens the **Tools for this
+conversation** tab in the right sidebar. It lists every MCP server in the
+workspace and the tools each one currently exposes:
 
 - switching a **server** off hides all of its tools from that conversation and
   refuses calls to them;
 - expanding a server and switching an **individual tool** off hides only that
-  tool;
+  tool; the server rows are native disclosure rows with checkbox controls, so
+  they behave like the rest of the sidebar;
 - built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
   they can be disabled per tool, but not as a whole server;
 - **Enable all** clears every switch for the conversation.
@@ -396,7 +397,7 @@ node test/run.mjs          # all eight suites (160 assertions)
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
 | `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions and per-conversation switches included |
-| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page and the composer tools control; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
+| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
 
