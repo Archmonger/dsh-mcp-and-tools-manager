@@ -92,33 +92,33 @@ function render(name) {
 }
 
 const candidates = [
-  ['IconApiOutline14', 'API 接口（插头 / 连接协议）'],
-  ['IconDatabaseOutline16', '数据库'],
-  ['IconDataOutline16', '数据 · 模型'],
-  ['IconCordisPluginOutline14', '插件'],
-  ['IconSkillOutline16', '技能 · 工具'],
-  ['IconGlobeOutline14', '地球（远程服务器）'],
-  ['IconLinkOutline16', '链接（连接）'],
-  ['IconShieldOutline16', '盾牌（安全 / 权限）'],
-  ['IconContextInjectionOutline16', '上下文注入'],
-  ['IconListPenOutline16', '清单 · 工具列表'],
-  ['IconCodeOutline16', '代码'],
-  ['IconBranchOutline16', '分支'],
-  ['IconGaugeOutline16', '仪表（运行状态）'],
-  ['IconChecklistOutline14', '勾选清单'],
-  ['IconBrowseOutline16', '浏览'],
-  ['IconProjectAddOutline16', '项目新增'],
-  ['IconSparkle16', '星火'],
-  ['IconEnhanceOutline16', '增强'],
-  ['IconCompactOutline16', '紧凑'],
-  ['IconPlanOutline14', '计划'],
-  ['IconGoalOutline16', '目标'],
-  ['IconPersonalizationOutline16', '个性化（「插件」页正在用）'],
+  ['IconApiOutline14', 'API (plug / connection protocol)'],
+  ['IconDatabaseOutline16', 'Database'],
+  ['IconDataOutline16', 'Data · models'],
+  ['IconCordisPluginOutline14', 'Plugin'],
+  ['IconSkillOutline16', 'Skills · tools'],
+  ['IconGlobeOutline14', 'Globe (remote server)'],
+  ['IconLinkOutline16', 'Link (connection)'],
+  ['IconShieldOutline16', 'Shield (security / permissions)'],
+  ['IconContextInjectionOutline16', 'Context injection'],
+  ['IconListPenOutline16', 'List · tool list'],
+  ['IconCodeOutline16', 'Code'],
+  ['IconBranchOutline16', 'Branch'],
+  ['IconGaugeOutline16', 'Gauge (run status)'],
+  ['IconChecklistOutline14', 'Checklist'],
+  ['IconBrowseOutline16', 'Browse'],
+  ['IconProjectAddOutline16', 'New project'],
+  ['IconSparkle16', 'Spark'],
+  ['IconEnhanceOutline16', 'Enhance'],
+  ['IconCompactOutline16', 'Compact'],
+  ['IconPlanOutline14', 'Plan'],
+  ['IconGoalOutline16', 'Goal'],
+  ['IconPersonalizationOutline16', 'Personalization (used by the Plugins page)'],
 ];
 
 let html = `<!doctype html>
 <meta charset="utf-8">
-<title>「MCP 管理」图标候选</title>
+<title>“MCP Manager” icon candidates</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:28px;background:#f6f7f9;color:#1b1d21}
   h1{font-size:18px;margin:0 0 4px}
@@ -130,18 +130,18 @@ let html = `<!doctype html>
   .nm{padding:7px 12px 11px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#7a7f88;word-break:break-all}
   svg{flex:none}
 </style>
-<h1>「MCP 管理」图标候选（共 ${candidates.length} 个）</h1>
-<p class="sub">上半是浅色主题下的样子，下半是深色主题。图标名在卡片底部。</p>
+<h1>“MCP Manager” icon candidates (${candidates.length} total)</h1>
+<p class="sub">The top half shows the light theme, the bottom half the dark theme. Icon names sit at the bottom of each card.</p>
 <div class="grid">`;
 
 for (const [name, label] of candidates) {
   const icon = render(name);
   const svg = icon === null
-    ? '<em style="color:#c0392b">未能解析</em>'
+    ? '<em style="color:#c0392b">Unresolved</em>'
     : `<svg width="16" height="16" viewBox="${icon.viewBox}" fill="none" color="currentColor">${icon.body}</svg>`;
   html += `<div class="card">
-    <div class="row">${svg}<span>MCP 管理</span></div>
-    <div class="dark" style="color:#f2f3f5">${svg.replace(/currentColor/g, 'currentColor')}<span>MCP 管理</span></div>
+    <div class="row">${svg}<span>MCP Manager</span></div>
+    <div class="dark" style="color:#f2f3f5">${svg.replace(/currentColor/g, 'currentColor')}<span>MCP Manager</span></div>
     <div class="nm">${label}<br>${name}</div>
   </div>`;
 }

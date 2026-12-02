@@ -6,7 +6,7 @@
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/appthin/dsh-mcp-manager-plus.git"
+    "url": "git+https://github.com/Archmonger/dsh-mcp-manager-plus.git"
   },
   "type": "module",
   "main": "lib/index.js",
@@ -25,7 +25,6 @@
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
-    "README.en.md",
     "CHANGELOG.md",
     "LICENSE"
   ],

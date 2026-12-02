@@ -125,7 +125,7 @@ test('renaming inside the JSON box renames that row instead of creating one', as
       originalName: 'alpha',
     });
     assert.equal(result.status, 200);
-    assert.match(result.body.message, /重命名/);
+    assert.match(result.body.message, /renamed/i);
 
     const written = readFileSync(app.patchPath, 'utf8');
     assert.equal((written.match(/serverName:/g) ?? []).length, 1, 'still exactly one server');
@@ -167,8 +167,8 @@ test('a multi-server paste in edit mode is refused, not silently truncated', asy
       originalName: 'alpha',
     });
     assert.equal(result.status, 400);
-    assert.match(result.body.error, /一次只能保存一个服务器/);
-    assert.match(result.body.error, /one、two/);
+    assert.match(result.body.error, /one server at a time/i);
+    assert.match(result.body.error, /one, two/);
 
     // Nothing may have been written.
     assert.doesNotMatch(readFileSync(app.patchPath, 'utf8'), /serverName: "?one"?/);
@@ -185,7 +185,7 @@ test('editing a server that no longer exists fails clearly', async () => {
       originalName: 'ghost',
     });
     assert.equal(result.status, 400);
-    assert.match(result.body.error, /未找到要编辑的服务器/);
+    assert.match(result.body.error, /Server to edit not found/i);
   } finally {
     app.dispose();
   }

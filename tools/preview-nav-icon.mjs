@@ -59,19 +59,19 @@ if (styles.length === 0) throw new Error('apply() injected no stylesheet; the pr
 const gear = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg>';
 
 const rows = [
-  ['通用设置', false],
-  ['模型', false],
-  ['插件', false],
-  ['Agent 预设', false],
-  ['已归档会话', false],
-  ['MCP 管理', true],
-  ['插件市场', false],
+  ['General settings', false],
+  ['Models', false],
+  ['Plugins', false],
+  ['Agent presets', false],
+  ['Archived sessions', false],
+  ['MCP Manager', true],
+  ['Plugin marketplace', false],
   ['Jet Hub', false],
 ];
 
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>导航图标覆盖效果</title>
+<title>Navigation icon override preview</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:28px;background:#f6f7f9;color:#1b1d21}
   h1{font-size:17px;margin:0 0 4px}
@@ -91,13 +91,13 @@ const html = `<!doctype html>
   .navIcon{flex:none}
   .navLabel{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<h1>设置侧边栏图标覆盖效果</h1>
-<p class="sub">「MCP 管理」这一行应由插件打上标记并换成链条图标；其余行保持外壳原有图标。
-左侧为浅色主题，右侧为深色主题 —— 图标颜色都来自行文字颜色，因此应随主题变化。</p>
+<h1>Settings sidebar icon override preview</h1>
+<p class="sub">The “MCP Manager” row should be marked by the plugin and swapped for the chain icon; the other rows keep the shell’s original icons.
+Left is the light theme, right is the dark theme — icon color comes from the row text color, so it should follow the theme.</p>
 <div class="wrap">
   ${['', 'dark'].map((theme) => `
   <div class="panel ${theme}">
-    <h2>${theme === 'dark' ? '深色主题' : '浅色主题'}</h2>
+    <h2>${theme === 'dark' ? 'Dark theme' : 'Light theme'}</h2>
     <div class="navList">
       ${rows.map(([label, mine]) => `<button type="button" class="navCell${mine ? ' active' : ''}"${mine ? ' data-mcpmp-nav' : ''}>${gear}<span class="navLabel">${label}</span></button>`).join('\n      ')}
     </div>

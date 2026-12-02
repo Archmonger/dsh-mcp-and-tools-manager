@@ -229,7 +229,7 @@ test('apply() claims the settings section seat with an id of its own', () => {
   assert.equal(section.options.order, 35);
   assert.equal(typeof section.component, 'function', 'the registration must carry a component');
   assert.equal(typeof section.options.label, 'function');
-  assert.equal(section.options.label(), 'MCP 管理', 'the nav label must follow the default locale');
+  assert.equal(section.options.label(), 'MCP', 'the nav label is the English one');
 });
 
 test("the nav glyph is registered into the shell's icon seat, keyed to the section id", () => {
@@ -290,7 +290,7 @@ test('the page label follows the active locale', () => {
   // The English label is reachable through the exported dictionary, which is
   // what the locale service and the label thunk both read.
   const section = registrations.find((entry) => entry.options?.name === 'settings.section');
-  assert.equal(section.options.label(), 'MCP 管理');
+  assert.equal(section.options.label(), 'MCP');
   assert.equal(exports.name, 'dsh-mcp-manager-plus');
 });
 
@@ -677,7 +677,7 @@ test('the badge follows the bridge connection state, not the fiber phase alone',
 
 test('the enabled tick is withheld while the connection is known to be down', () => {
   const code = stripComments(readFileSync(bundlePath, 'utf8'));
-  // The green tick next to a "连接失败" badge was the second half of the
+  // The green tick next to a "Connection failed" badge was the second half of the
   // contradiction reported in issue #6.
   assert.match(
     code,

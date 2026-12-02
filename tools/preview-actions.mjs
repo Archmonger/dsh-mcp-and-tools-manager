@@ -73,11 +73,11 @@ function svgOf(pathNode, size) {
 }
 
 const ACTIONS = [
-  { key: 'edit', label: '编辑', icon: ICON_PATH.edit },
-  { key: 'restart', label: '重启', icon: ICON_PATH.refresh },
-  { key: 'remove', label: '删除', icon: ICON_PATH.trash, danger: true },
-  { key: 'bind', label: '项目绑定', icon: ICON_PATH.bind },
-  { key: 'bind-on', label: '项目绑定', icon: ICON_PATH.bind, active: true },
+  { key: 'edit', label: 'Edit', icon: ICON_PATH.edit },
+  { key: 'restart', label: 'Restart', icon: ICON_PATH.refresh },
+  { key: 'remove', label: 'Delete', icon: ICON_PATH.trash, danger: true },
+  { key: 'bind', label: 'Project binding', icon: ICON_PATH.bind },
+  { key: 'bind-on', label: 'Project binding', icon: ICON_PATH.bind, active: true },
 ];
 
 const button = (action, { tip = false, text = false } = {}) =>
@@ -90,7 +90,7 @@ const css = styles.map((s) => s.textContent).join('\n');
 
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>行内图标按钮：字形与提示</title>
+<title>Inline icon buttons: glyphs and tooltips</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:24px 32px 96px;background:#eef0f3;color:#1b1d21}
   h2{font-size:13px;margin:26px 0 12px;color:#5c6169;font-weight:500}
@@ -113,17 +113,17 @@ const html = `<!doctype html>
      a mouse. Same declarations the plugin's own :hover rule applies. */
   .tip-on::after{opacity:1!important;visibility:visible!important;transform:translateX(-50%) translateY(0)!important}
 </style>
-<h2>逐个悬停（每次只开一个，看提示如何定位）</h2>
-<p class="note">真实使用中同时只会有一个提示，这里逐行验证每个按钮的提示位置与文本。</p>
+<h2>Hover one at a time (only one opens, to see how the tooltip is positioned)</h2>
+<p class="note">In real use only one tooltip shows at a time; each row here verifies the tooltip position and text for every button.</p>
 ${ACTIONS.map((action) => `<div class="rack">${ACTIONS.map((a) => button(a, { tip: a === action })).join('')}</div>`).join('')}
 
-<h2>实际尺寸 · 未悬停（看字形本身）</h2>
+<h2>Actual size · not hovered (judge the glyph itself)</h2>
 <div class="rack">${ACTIONS.map((a) => button(a)).join('')}</div>
 
-<h2>放大 3× · 检查笔画是否糊在一起</h2>
+<h2>Zoomed 3× · check whether the strokes blur together</h2>
 <div class="rack zoom-wrap"><div class="zoom">${ACTIONS.map((a) => button(a)).join('')}</div></div>
 
-<h2>对照：带文字的按钮（原来的样子）</h2>
+<h2>For comparison: buttons with text (the original look)</h2>
 <div class="rack">${ACTIONS.map((a) => button(a, { text: true })).join('')}</div>
 <style>${css}</style>
 `;

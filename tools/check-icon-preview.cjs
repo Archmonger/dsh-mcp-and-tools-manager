@@ -19,7 +19,7 @@ for (const card of cards) {
   const svgs = [...body.matchAll(/<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/g)];
 
   if (svgs.length !== 2) problems.push(`${name}: expected 2 svgs (light+dark), got ${svgs.length}`);
-  if (/未能解析/.test(body)) problems.push(`${name}: marked unresolved`);
+  if (/Unresolved/.test(body)) problems.push(`${name}: marked unresolved`);
 
   for (const [, viewBox, inner] of svgs) {
     if (!/<(path|ellipse|circle|rect|g|polygon|line)\b/.test(inner)) {

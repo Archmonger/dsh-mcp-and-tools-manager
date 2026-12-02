@@ -76,10 +76,10 @@ function toHtml(node) {
 }
 
 const dict = {
-  edit: '编辑', restart: '重启', remove: '删除', bindTitle: '项目绑定',
-  bindScopeAll: '全局可用', bindScopeLimited: '仅限 {n} 个项目', toolCount: '{n} 个工具',
-  phaseActive: '已连接', sourceUser: '配置文件', sourceBundle: '部署内置',
-  noTools: '暂无工具', expand: '展开', collapse: '收起',
+  edit: 'Edit', restart: 'Restart', remove: 'Delete', bindTitle: 'Project binding',
+  bindScopeAll: 'All projects', bindScopeLimited: 'Bound to {n} project(s)', toolCount: '{n} tools',
+  phaseActive: 'Connected', sourceUser: 'Config file', sourceBundle: 'Deployment',
+  noTools: 'No tools', expand: 'Expand', collapse: 'Collapse',
 };
 const t = (key, params) =>
   String(dict[key] ?? key).replace(/\{(\w+)\}/g, (m, n) => (params?.[n] !== undefined ? String(params[n]) : m));
@@ -101,7 +101,7 @@ const base = {
 const css = styles.map((s) => s.textContent).join('\n');
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>卡片与提示：不被裁切、圆角仍在</title>
+<title>Cards and tooltips: no clipping, rounded corners intact</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:24px 32px 80px;background:#eef0f3;color:#1b1d21}
   h2{font-size:13px;margin:26px 0 10px;color:#5c6169;font-weight:500}
@@ -124,19 +124,19 @@ const html = `<!doctype html>
   .stage{background-image:linear-gradient(to bottom,#0000 0,#0000 100%)}
 </style>
 
-<h2>第一张卡片的第一个按钮悬停：提示必须越过卡片上边缘</h2>
-<p class="note">上下两张卡片紧邻，提示若被卡片裁切，就会在两张卡之间断掉。</p>
+<h2>Hovering the first button of the first card: the tooltip must cross the card’s top edge</h2>
+<p class="note">The two cards sit flush against each other; if the card clips the tooltip it breaks between them.</p>
 <div class="stage tip-first">
   ${card(base)}
   ${card({ ...base, serverName: 'second', displayName: 'second' })}
 </div>
 
-<h2>最后一个按钮悬停：提示右对齐，不能超出卡片右边</h2>
+<h2>Hovering the last button: the tooltip is right-aligned and must not overflow the card’s right edge</h2>
 <div class="stage tip-last">
   ${card(base)}
 </div>
 
-<h2>展开状态：底部圆角必须还在（去掉 overflow:hidden 之后）</h2>
+<h2>Expanded state: the bottom rounded corners must still be there (after removing overflow:hidden)</h2>
 <div class="stage">
   ${card({ ...base, binding: { paths: ['E:\\work\\alpha'], restricted: true },
     live: { mounted: true, phase: 'active', toolCount: 1,

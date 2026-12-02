@@ -112,34 +112,34 @@ function toHtml(node) {
 }
 
 const dict = {
-  edit: '编辑',
-  restart: '重启',
-  remove: '删除',
-  bindTitle: '项目绑定',
-  bindScopeAll: '全局可用',
-  bindScopeLimited: '仅限 {n} 个项目',
-  toolCount: '{n} 个工具',
-  phaseActive: '已连接',
-  phaseLoading: '连接中',
-  phasePending: '等待中',
-  phaseFailed: '连接失败',
-  phaseDisabled: '已停用',
-  phaseUnloading: '卸载中',
-  phaseReconnecting: '重连中',
-  phaseClosed: '已断开',
-  phaseCredentials: '缺少凭据',
-  phaseUnverified: '可能未连接',
-  reasonGaveUp: '已放弃重连',
-  reasonReconnectDisabled: '自动重连已关闭',
-  reasonUnclosed: '上一代连接未关闭',
-  reconnectDetail: '第 {attempt}/{max} 次重连',
-  sourceUser: '配置文件',
-  sourceBundle: '部署内置',
-  sourceBuiltin: '内置能力',
-  noTools: '暂无工具',
-  noToolsConnected: '服务器已连接，但未提供任何工具。',
-  expand: '展开',
-  collapse: '收起',
+  edit: 'Edit',
+  restart: 'Restart',
+  remove: 'Delete',
+  bindTitle: 'Project binding',
+  bindScopeAll: 'All projects',
+  bindScopeLimited: 'Bound to {n} project(s)',
+  toolCount: '{n} tools',
+  phaseActive: 'Connected',
+  phaseLoading: 'Connecting',
+  phasePending: 'Pending',
+  phaseFailed: 'Failed',
+  phaseDisabled: 'Disabled',
+  phaseUnloading: 'Unloading',
+  phaseReconnecting: 'Reconnecting',
+  phaseClosed: 'Disconnected',
+  phaseCredentials: 'Missing credentials',
+  phaseUnverified: 'May be disconnected',
+  reasonGaveUp: 'Gave up reconnecting',
+  reasonReconnectDisabled: 'Automatic reconnect is off',
+  reasonUnclosed: 'Previous connection was not closed',
+  reconnectDetail: 'Reconnect attempt {attempt}/{max}',
+  sourceUser: 'Config file',
+  sourceBundle: 'Deployment',
+  sourceBuiltin: 'Built-in',
+  noTools: 'No tools',
+  noToolsConnected: 'Connected, but the server exposes no tools.',
+  expand: 'Expand',
+  collapse: 'Collapse',
 };
 const t = (key, params) =>
   String(dict[key] ?? key).replace(/\{(\w+)\}/g, (match, name) =>
@@ -187,7 +187,7 @@ const rows = [
     binding: { paths: [], restricted: false },
     live: { mounted: true, phase: 'active', toolCount: 3, tools: [] } }],
   ['builtin row', { ...base, id: 'builtin-computer-use', serverName: 'computer-use',
-    displayName: 'Computer Use (内置)', source: 'builtin', editable: false, removable: false,
+    displayName: 'Computer Use (built-in)', source: 'builtin', editable: false, removable: false,
     enabled: true, transport: 'built-in', binding: { paths: [], restricted: false },
     live: { mounted: true, phase: 'active', toolCount: 2, tools: [] } }],
   ['disabled row', { ...base, enabled: false, binding: { paths: [], restricted: false },
@@ -223,7 +223,7 @@ const htmlRows = rows.map(([label, server]) => {
 const css = styles.map((s) => s.textContent).join('\n');
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>服务器行：图标按钮与绑定状态</title>
+<title>Server rows: icon buttons and binding state</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:24px;background:#eef0f3;color:#1b1d21}
   h2{font-size:13px;margin:22px 0 10px;color:#5c6169;font-weight:500}
@@ -262,10 +262,10 @@ const checks = [
   ['every icon button has aria-label', (html.match(/aria-label="/g) ?? []).length >= iconButtons],
   ['every icon button has a data-tip', (html.match(/data-tip="/g) ?? []).length >= iconButtons],
   ['tooltips are styled', /\[data-tip\]::after\{content:attr\(data-tip\)/.test(css)],
-  ['binding tag replaces the source chip on a user row', !html.includes('>配置文件<')],
-  ['binding state is rendered', html.includes('全局可用') && html.includes('仅限 1 个项目')],
-  ['bundle row still shows its origin', html.includes('>部署内置<')],
-  ['builtin row still shows its origin', html.includes('>内置能力<')],
+  ['binding tag replaces the source chip on a user row', !html.includes('>Config file<')],
+  ['binding state is rendered', html.includes('All projects') && html.includes('Bound to 1 project(s)')],
+  ['bundle row still shows its origin', html.includes('>Deployment<')],
+  ['builtin row still shows its origin', html.includes('>Built-in<')],
 ];
 let bad = 0;
 for (const [label, ok] of checks) {

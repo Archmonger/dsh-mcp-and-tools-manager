@@ -1,206 +1,257 @@
 # dsh-mcp-manager-plus
 
-[English](README.en.md) | 中文 | [更新日志](CHANGELOG.md)
+[Changelog](CHANGELOG.md)
 
-MCP 服务器管理插件：在 DeepSeek Harness 设置界面的左侧边栏新增「MCP 管理」页面，
-可直接查看、启用/停用、编辑、重启、删除与添加 MCP 服务器，
-也可以把某个服务器**绑定到指定项目目录**，让它只在那些项目里可用。
+English-only fork of
+[appthin/dsh-mcp-manager-plus](https://github.com/appthin/dsh-mcp-manager-plus):
+the interface, messages and documentation are all in English.
 
-为什么要开发这个插件？
-- 为了方便管理 DeepSeek Harness 中的 MCP 服务器，无需打开配置文件。
-- 插件市场中的其他MCP插件大多都是支持以前旧版本的DSH，安装在新版DSH上根本没法使用，我不得不自己写一个。
+An MCP server manager plugin for DeepSeek Harness: it adds an "MCP" page to the
+settings sidebar, where you can inspect, enable/disable, edit, restart, delete
+and add MCP servers — and **bind a server to specific project directories** so
+that only those projects can use it.
 
-如果你发现本插件在新版DSH上无法正常工作，请提交一个 issue。
+Why this plugin exists:
 
-## 截图
+- To manage MCP servers in DeepSeek Harness without ever opening a config file.
+- Most MCP-related plugins on the plugin market target older DSH releases and
+  simply do not work on current ones, so I had to write my own.
 
-**设置 → MCP 管理**：服务器列表、连接状态与启停开关。每行的编辑 / 重启 / 删除 /
-项目绑定都是图标按钮，悬停显示名称；第二行依次是连接状态、工具数、以及项目绑定状态。
+If this plugin stops working on a newer DSH release, please open an issue.
 
-![MCP 管理主页面](screenshot1.jpg)
+## Screenshots
 
-**展开服务器**：查看该服务器当前注册到模型的全部工具及描述；展开后顶部还会有一条
-项目绑定摘要，列出它被限定在哪些目录。
+**Settings → MCP**: the server list, connection state and enable/disable toggles.
+Each row's edit / restart / delete / project-binding actions are icon buttons whose
+labels appear on hover; the second line carries the connection state, the tool
+count and the project-binding state.
 
-![展开查看工具列表](screenshot5.jpg)
+![MCP manager main page](screenshot1.jpg)
 
-**添加**：直接粘贴任意工具的 MCP 配置，自动识别格式（含 Codex 的 TOML 与带注释的 JSON）。
+**Expand a server**: every tool the server currently registers with the model,
+with descriptions. An expanded row also opens with a project-binding summary
+listing the directories it is restricted to.
 
-![粘贴导入配置](screenshot2.jpg)
+![Expanded tool list](screenshot5.jpg)
 
-**编辑 · 表单模式**：逐字段修改，弹窗顶部可随时切换到 JSON 模式。
+**Add**: paste an MCP configuration from any tool — the format is detected
+automatically (Codex's TOML and JSON-with-comments included).
 
-![表单模式编辑](screenshot3.jpg)
+![Paste-to-import dialog](screenshot2.jpg)
 
-**编辑 · JSON 模式**：打开即预填该服务器当前配置，可整段粘贴替换；改服务名即为重命名。
+**Edit · form mode**: edit field by field; switch to JSON mode at any time from
+the dialog header.
 
-![JSON 模式编辑](screenshot4.jpg)
+![Form-mode editor](screenshot3.jpg)
 
-## 安装说明
+**Edit · JSON mode**: opens pre-filled with the server's current configuration;
+paste a whole replacement block, and renaming is just changing the name.
 
-**版本要求：** DSH >= 0.1.6-alpha.1 且 < 0.3.0（已在 0.1.6-alpha.1、0.2.0-rc.2 与 0.2.2-rc.1 上测试）。DSH 自身依赖 Node.js >= 24.2.0 与 Git >= 2.31.0。
+![JSON-mode editor](screenshot4.jpg)
 
-### 方式一：插件市场一键安装
+## Installation
 
-已安装 [dshmarket](https://github.com/dsh-market/dsh-market) 的话，打开 **设置 → 插件市场**，
-搜索 `dsh-mcp-manager-plus`，点一下安装即可。
+**Requirements:** DSH >= 0.1.6-alpha.1 and < 0.3.0 (tested on 0.1.6-alpha.1, 0.2.0-rc.2 and 0.2.2-rc.1).
+DSH itself needs Node.js >= 24.2.0 and Git >= 2.31.0.
 
-### 方式二：命令行安装
+### Option 1: one-click install from the plugin market
 
-三种来源任选其一（`--profile web` 表示装进 `web` profile，其他 profile 同理替换）：
+If you have [dshmarket](https://github.com/dsh-market/dsh-market) installed,
+open **Settings → Plugin market**, search for `dsh-mcp-manager-plus`, and click
+install.
+
+### Option 2: command line
+
+Pick any one of the three sources (`--profile web` installs into the `web`
+profile; substitute your own profile name as needed):
 
 ```sh
-# npm 包（发布后可用）
+# npm package (available once published)
 dsh plugin --profile web add dsh-mcp-manager-plus
 
-# GitHub 仓库
-dsh plugin --profile web add https://github.com/appthin/dsh-mcp-manager-plus.git
+# GitHub repository
+dsh plugin --profile web add https://github.com/Archmonger/dsh-mcp-manager-plus.git
 
-# 本地目录（先把仓库 clone 到本地；以 link 方式安装，改动即时生效，适合开发调试）
-dsh plugin --profile web add <clone 下来的本仓库目录>
+# Local directory (clone this repository first; installed as a link, so edits
+# take effect immediately — handy for development)
+dsh plugin --profile web add <the cloned repository directory>
 ```
 
-随后重启 dsh（或等待 profile 热重载），在「设置 → MCP 管理」即可看到页面。
+Restart dsh (or wait for the profile hot-reload); the page appears under
+**Settings → MCP**.
 
-### 验证
+### Verify
 
-打开 dsh web，进入 **设置 → MCP 管理**（侧边栏链条图标的那一项）。
-页面没有出现时的排查顺序：
+Open dsh web and go to **Settings → MCP** (the chain-link icon in the sidebar).
+If the page does not show up, check in this order:
 
-1. 换最新版 Chrome/Edge —— 部分插件的 bundle 在 Chromium 122 以下的内核会加载失败；
-2. 确认装进了正在使用的 profile（`dsh plugin --profile web ls` 查看清单）；
-3. 浏览器控制台有报错时，附上报错内容[提交 issue](../../issues/new)。
+1. Switch to the latest Chrome/Edge — plugin bundles can fail to load on
+   Chromium kernels older than 122;
+2. Confirm it is installed into the profile you are actually running
+   (`dsh plugin --profile web ls` lists the profile contents);
+3. If the browser console shows errors, [open an issue](../../issues/new) with
+   the message attached.
 
-### 更新与卸载
+### Update & uninstall
 
 ```sh
-dsh plugin --profile web ls                          # 查看已装插件
-dsh plugin --profile web add dsh-mcp-manager-plus    # 更新（重新 add 即覆盖为最新版）
-dsh plugin --profile web remove dsh-mcp-manager-plus # 卸载
+dsh plugin --profile web ls                          # list installed plugins
+dsh plugin --profile web add dsh-mcp-manager-plus    # update (re-adding installs the latest)
+dsh plugin --profile web remove dsh-mcp-manager-plus # uninstall
 ```
 
-装有插件市场时，更新也可以在市场页一键完成。卸载后 profile 补丁层里由本插件写入的
-MCP 服务器行会原样保留——它们是你的配置数据，不会被连带删除。
+With the plugin market installed, updates can also be done with one click on
+its page. Uninstalling keeps the MCP server rows this plugin wrote into the
+profile patch layer — that is your configuration data and will not be deleted.
 
-## 功能
+## Features
 
-| 能力 | 说明 |
+| Capability | Description |
 | --- | --- |
-| 列表 | 展示配置文件中的 MCP 服务器 |
-| 展开 | 点开一行查看该服务器当前注册到模型的所有工具及其描述 |
-| 启用 / 停用 | 写入补丁层的 `disabled` 覆盖，约 1 秒内热生效，无需重启 dsh |
-| 编辑 | 两种模式可随时切换：**表单**（逐字段）或 **JSON**（大输入框），见下节 |
-| 重启 | 就地销毁并重新初始化该服务器的连接（配置不变），用于连接中断后恢复 |
-| 删除 | 从配置文件中移除该服务器及其所有覆盖行 |
-| 图标操作 | 每行的编辑 / 重启 / 删除 / 项目绑定都是**图标按钮**，鼠标移上去（或键盘 Tab 聚焦）显示文字提示；名称同时写在 `aria-label` 里，读屏能读到 |
-| 添加 | 粘贴**任意主流工具**的 MCP 配置即可，自动识别格式，支持一次导入多个（见下表） |
-| 项目绑定 | 把某个服务器限定在几个项目目录里：其它项目的会话看不到它的工具，硬调也会被拒绝；保存即生效，不动 MCP 连接（见下节） |
-| 多语言 | 中文 / English。默认跟随界面语言（取不到时按浏览器语言探测），页面右上角可随时切换并记住选择；宿主端的错误与提示文案同样跟随 |
+| List | Shows the MCP servers from the config file |
+| Expand | Open a row to see every tool the server registers with the model, with descriptions |
+| Enable / disable | Writes a `disabled` override into the patch layer; takes effect hot in ~1 s, no dsh restart |
+| Edit | Two switchable modes: **form** (field by field) or **JSON** (one large textarea), see below |
+| Restart | Destroys and re-initializes the server's connection in place (config unchanged); for recovering from dropped connections |
+| Delete | Removes the server and all of its override rows from the config file |
+| Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
+| Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
+| Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
+| Language | English only. The page, host-side messages and documentation are all in English |
 
-## 服务器行
+## The server row
 
-一行里放的是「这台服务器现在怎么样」，从上到下、从左到右：
+A row answers "how is this server doing right now", read left to right and top to
+bottom:
 
 ```
 ⌄  [D]  dbx ✓
-        ● 已连接  25 个工具  全局可用
+        ● Connected  25 tools  All projects
 ```
 
-- **⌄** 展开 / 收起该服务器的工具列表；
-- **方头像**里是服务名的首字母，颜色由服务名决定，换一个名字换一种颜色，便于扫视；
-- **dbx ✓** 是服务名，后面那个勾表示已启用（连接已确认断开时不画这个勾，见下）；
-- 第二行依次是**连接状态**（已连接 / 连接中 / 重连中 / 等待中 / 连接失败 /
-  已断开 / 缺少凭据 / 可能未连接 / 卸载中 / 已停用）、**工具数**、以及
-  **项目绑定状态**（`全局可用` 或 `仅限 N 个项目`）。
-  已绑定时这个标签的**文字**会变成绿色，鼠标悬停可直接看到绑定的目录；
-- 状态徽章读的是 **MCP 握手结果**，不是「插件条目挂载成功」。进程没起来、
-  握手失败、鉴权失败都发生在条目加载之后，条目本身一直是 `active`，所以
-  只按条目判断会出现「已连接 · 0 个工具」这种自相矛盾的行（
-  [#6](https://github.com/appthin/dsh-mcp-manager-plus/issues/6)）。现在的取值顺序是：
-  1. 能读到 `dsh-mcp-client` 的连接状态就用它：`failed` → 连接失败、
-     `closed` → 已断开、`connecting` / `reconnecting` → 连接中 / 重连中、
-     `waiting-credentials` → 缺少凭据、`connected` → 已连接；
-  2. 读不到时，**已启用、已挂载、但工具数为 0** 的行降级为「可能未连接」
-     （黄点），不再声称已连接；有工具的行不加这个字段，因为工具已注册本身
-     就证明握手成功过。
-  失败原因（`spawn ENOENT` 之类）与重连进度写在徽章的悬停提示里。
-- 行的最右边是**启用开关**；开关左边最多四个图标按钮（取决于该行能做什么，见下表）：
+- **⌄** expands or collapses the server's tool list;
+- the **square avatar** holds the server name's first letter, coloured from the
+  name — a different name gets a different colour, which makes a long list
+  scannable;
+- **dbx ✓** is the server name; the check means it is enabled (it is withheld
+  while the connection is known to be down — see below);
+- the second line carries the **connection state** (Connected / Connecting /
+  Reconnecting / Pending / Failed / Disconnected / Missing credentials / May be
+  disconnected / Unloading / Disabled), the **tool count**, and the
+  **project-binding state** (`All projects`, or `Bound to N project(s)`). A bound
+  row paints that chip's **text** green, and hovering it lists the bound
+  directories;
+- the badge reports the **MCP handshake**, not "the plugin entry mounted". A
+  child process that never starts, a failed handshake or a failed auth all happen
+  after the entry loaded, so the entry stays `active` forever — which is how a
+  row could claim "Connected · 0 tools"
+  ([#6](https://github.com/appthin/dsh-mcp-manager-plus/issues/6)). The order is
+  now:
+  1. use the connection state from `dsh-mcp-client` when it can be read:
+     `failed` → Failed, `closed` → Disconnected, `connecting` / `reconnecting` →
+     Connecting / Reconnecting, `waiting-credentials` → Missing credentials,
+     `connected` → Connected;
+  2. when it cannot be read, an **enabled, mounted row exposing zero tools**
+     degrades to "May be disconnected" (amber dot) instead of claiming a
+     connection; a row with tools gets no such field, because registered tools
+     already prove the handshake happened.
 
-| 图标 | 动作 | 说明 |
+  Failure details (`spawn ENOENT` and friends) and reconnect progress go in the
+  badge's hover title.
+- the far right is the **enable/disable switch**, preceded by up to four icon
+  buttons (which ones a row has depends on what it can do, see the table):
+
+| Icon | Action | Notes |
 | --- | --- | --- |
-| 铅笔 | 编辑 | 打开编辑弹窗（表单 / JSON 两种模式）；仅出现在配置文件里的行 |
-| 圆箭头 | 重启 | 就地重连，配置不变；仅在该服务器已挂载时出现 |
-| 垃圾桶（红） | 删除 | 从配置文件移除该行及其覆盖行；仅出现在配置文件里的行 |
-| 带锁文件夹 | 项目绑定 | 打开项目绑定弹窗；已绑定时描边变绿。只要该行有 serverName 就出现 |
+| Pencil | Edit | Opens the edit dialog (form / JSON modes); only on rows from the config file |
+| Circular arrow | Restart | Reconnects in place, configuration unchanged; shown only while the server is mounted |
+| Bin (red) | Delete | Removes the row and its override rows from the config file; only on rows from the config file |
+| Locked folder | Project binding | Opens the binding dialog; its outline turns green once bound. Shown whenever the row has a serverName |
 
-按钮只画图标，名称在悬停提示里。为了不只依赖鼠标，名称同时写在三个地方：
-`aria-label`（读屏用的无障碍名称）、`title`（触控与不支持 CSS 时的原生提示）、
-`data-tip`（样式表画的即时气泡，原生 `title` 要等约一秒才出来）。
+The buttons are icons only, with their names in a hover tooltip. So that a mouse
+is not required, the name is carried in three places: `aria-label` (the
+accessible name), `title` (the native tooltip for touch and for anything that
+ignores CSS), and `data-tip` (the tooltip the stylesheet paints immediately —
+the native `title` waits about a second).
 
-部署内置与内置能力的行不能编辑或删除，所以它们只有重启与项目绑定两个按钮，
-并在第二行末尾多一个来源标签（`部署内置` / `内置能力`）——**你自己添加的服务器
-不再显示「配置文件」这类来源标签**，那个位置留给了更有用的绑定状态。
+Deployment-provided and built-in rows cannot be edited or deleted, so they carry
+only restart and project-binding, plus a source tag at the end of the second line
+(`Deployment` / `Built-in`). **Servers you added yourself no longer show a
+"Config file" style tag** — that slot now holds the more useful binding state.
 
-## 编辑时的两种模式
+## The two edit modes
 
-编辑已有服务器时，弹窗标题右侧有一个**分段开关**（带图标、带滑动指示块，`radiogroup` 语义，
-支持左右方向键），随时可来回切换：
+When editing an existing server, the dialog header carries a **segmented
+switch** (with icons and a sliding indicator, `radiogroup` semantics, arrow-key
+navigable) to flip between modes at any time:
 
-- **表单模式**：逐字段编辑（服务名、连接方式、命令、参数、环境变量、工作目录、URL、请求头）。
-- **JSON 模式**：一个大输入框，**打开时已填入该服务器当前的配置**（而不是空框或示例），
-  可以直接整段替换粘贴 —— 粘贴别处复制来的配置片段尤其方便。
-  框上方有一份**可折叠的格式说明**，列出支持哪些工具、各自的容器键是什么，
-  与「添加」弹窗共用同一个组件。
+- **Form mode**: edit field by field (server name, transport, command, args,
+  env, cwd, URL, headers).
+- **JSON mode**: one large textarea that **opens pre-filled with the server's
+  current configuration** (not an empty box or an example), so you can paste a
+  whole replacement block — especially handy for configs copied from elsewhere.
+  A collapsible format guide above the box lists the supported tools and their
+  container keys, shared with the "Add" dialog.
 
-两种模式最终都写入同一行，因此：
+Both modes write to the same row, therefore:
 
-- JSON 里**改服务名即为重命名**，该行会保留原来的 `id` 与启用/停用覆盖，不会多出一个副本；
-- JSON 模式同样支持全部导入格式（含 Codex 的 TOML），因为格式解析与编辑/新增无关；
-- 一次粘贴里出现**多个**服务器时会被拒绝并列出名字，避免「到底保存了哪个」的歧义；
-- 切回表单模式时以磁盘上的行为准，不会带过去 JSON 框里改了一半的内容。
+- **Renaming in JSON mode renames the row**: it keeps the original `id` and its
+  enable/disable overrides instead of creating a duplicate;
+- JSON mode supports every import format (Codex's TOML included), since format
+  parsing is independent of add-vs-edit;
+- A paste containing **multiple** servers is rejected with their names listed,
+  avoiding the "which one actually got saved?" ambiguity;
+- Switching back to form mode reads the row from disk, so half-edited JSON
+  never leaks across modes.
 
-> 只有**已存在**的服务器才有 JSON 模式：JSON 保存是「更新指定的一行」，需要一个行名。
-> 新增走「添加」按钮，它本来就是 JSON 模式。
+> JSON mode exists only for **existing** servers: saving JSON means "update the
+> named row", which needs a row name. New servers go through "Add", which is
+> already JSON mode.
 
-格式说明里的容器键表（`FORMAT_ROWS`）与解析器必须一致，否则说明就是错的 ——
-`test/client.test.mjs` 有一条测试把两边对起来验：表里每个键都真的能被解析，
-解析器支持的 14 个工具名也都必须出现在表里。
+The container-key table in the format guide (`FORMAT_ROWS`) must agree with the
+parser or the guide would lie — a test in `test/client.test.mjs` cross-checks
+both: every key in the table must actually parse, and all 14 tool names the
+parser supports must appear in the table.
 
-## 支持导入的配置格式
+## Supported import formats
 
-粘贴时不需要改写，插件会识别容器键、字段名与文件语法：
+Paste as-is; the plugin recognizes container keys, field names and file syntax:
 
-| 工具 | 容器键 | stdio | 远程 | 备注 |
+| Tool | Container key | stdio | Remote | Notes |
 | --- | --- | --- | --- | --- |
-| Claude Code · Cursor · Windsurf · Qoder · Cherry Studio · CodeBuddy · TRAE · ZCode | `mcpServers` | `command`/`args` | `url`/`headers` | 标准格式 |
-| DeepSeek Harness（本插件自身） | `mcpServers` | `command`/`args` | `url`/`headers` | 原生格式 |
-| VS Code | **`servers`** | `command`/`args` | `type:"http"` + `url` | 外层键不同 |
-| Codex | `mcp_servers` | `command`/`args` | `url` | **TOML**，不是 JSON |
-| OpenCode | `mcp` | `type:"local"`，**command 是数组** | `type:"remote"` + `url` | 结构差异最大 |
-| Continue | `mcpServers` **数组** | `command`/`args` | — | 名字在条目里 |
-| Pi | `mcpServers` + `settings` | `command`/`args` | `transport:"streamable-http"` | `settings` 会被忽略 |
+| Claude Code · Cursor · Windsurf · Qoder · Cherry Studio · CodeBuddy · TRAE · ZCode | `mcpServers` | `command`/`args` | `url`/`headers` | the standard format |
+| DeepSeek Harness (this plugin itself) | `mcpServers` | `command`/`args` | `url`/`headers` | native format |
+| VS Code | **`servers`** | `command`/`args` | `type:"http"` + `url` | different outer key |
+| Codex | `mcp_servers` | `command`/`args` | `url` | **TOML**, not JSON |
+| OpenCode | `mcp` | `type:"local"`, **command is an array** | `type:"remote"` + `url` | most divergent shape |
+| Continue | `mcpServers` **array** | `command`/`args` | — | name lives inside each entry |
+| Pi | `mcpServers` + `settings` | `command`/`args` | `transport:"streamable-http"` | `settings` is ignored |
 
-另外还兼容这些差异：
+These variations are also handled:
 
-- **TOML 输入**：Codex 的 `config.toml` 直接粘贴即可（含嵌套的 `[…​.env]` 表与行内注释）。
-- **JSON 注释与尾逗号**：多个工具的文档示例带 `//`、`/* */` 和尾逗号，均可解析。
-- **`type:"sse"`**：映射到本插件的 streamable-http 传输。
-- **`serverUrl`**（Windsurf 的远程写法）、**`http_headers`**（Codex）、**command 数组**（OpenCode）
-  都会被正确归位。
-- **未知字段**：如 `enabled`、`lifecycle`、`description` 等不会导致导入失败，只是不写入配置。
+- **TOML input**: Codex's `config.toml` can be pasted directly (including
+  nested `[…​.env]` tables and inline comments).
+- **JSON comments and trailing commas**: docs for several tools carry `//`,
+  `/* */` and trailing commas — all parse fine.
+- **`type:"sse"`** maps onto this plugin's streamable-http transport.
+- **`serverUrl`** (Windsurf's remote spelling), **`http_headers`** (Codex) and
+  **command arrays** (OpenCode) are all filed correctly.
+- **Unknown fields** such as `enabled`, `lifecycle` or `description` never fail
+  an import; they are just not written to the config.
 
-导入时会报出识别到的来源，例如 `已识别 Codex 配置；新增 xxx`；单条失败只跳过该条，
-并把它和失败原因一并列出，不会让整段粘贴白费。
+The import reports the detected source, e.g. `Recognized Codex configuration; added xxx`.
+A single failing entry is skipped and listed with its reason, so one bad block
+does not waste the whole paste.
 
-## 配置写在哪里
+## Where the config lives
 
-插件的「唯一真相」是当前 profile 的用户补丁层：
+The plugin's single source of truth is the current profile's user patch layer:
 
 ```
 $DSH_HOME/profiles/<profile>/cordis.patch.yml
 ```
 
-新增一个 MCP 服务器就是向该文件追加一行 loader patch entry：
+Adding an MCP server appends one loader patch entry to that file:
 
 ```yaml
 - insert:
@@ -215,130 +266,155 @@ $DSH_HOME/profiles/<profile>/cordis.patch.yml
           GITHUB_TOKEN: "…"
 ```
 
-停用则是同级的 `disabled` 覆盖行：
+Disabling writes a sibling override row instead:
 
 ```yaml
 - id: mcp-github
   disabled: true
 ```
 
-因为 profile 使用 `patchReload: live`，保存后 loader 会在约 1 秒内重新编排插件树，
-所以配置改动**既是持久化的，也是热生效的** —— 插件本身不改动运行中的 loader 树，
-只写文件，然后由浏览器端短暂轮询观察收敛后的实际状态。
+Because the profile runs with `patchReload: live`, the loader re-orchestrates
+the plugin tree within about a second of each save, so config changes are both
+**persistent and hot-effective** — the plugin never mutates the running loader
+tree; it only writes the file, then the browser briefly polls to observe the
+converged state.
 
-## 项目绑定
+## Project binding
 
-MCP 服务器默认在整个 DSH 实例里全局可用。如果你希望某个服务器**只在某个项目里
-出现**，点该行最右边那个**带锁文件夹图标**（悬停提示「项目绑定」），每行填一个
-项目目录的绝对路径：
+MCP servers are globally available to the whole DSH instance by default. If you
+want a server to exist in **one project only**, click the **locked-folder icon**
+at the right of its row (its tooltip reads "Project binding") and list one
+absolute project directory per line:
 
 ```
 D:\work\my-project
 ~/work/another-project
 ```
 
-保存后：
+Once saved:
 
-- 只有**工作目录落在这几个目录里（含其子目录）的会话**能看到并调用它的工具；
-- 其它项目的会话里，它的工具**不出现在工具列表里**（被按会话过滤掉了），
-  即使模型硬报一个名字，调用也会在执行前被拒绝，并说明它被绑定到了哪些目录；
-- 已经开着的会话也会被立即重新判定，不需要重启 dsh，也不动 MCP 连接本身；
-- 已有服务器的绑定**随时可改**：再点一次那个图标即可，弹窗里预填当前路径；
-- 清空全部路径即为**解除绑定**，它又回到「全局可用」。
+- Only sessions whose **working directory is one of those directories (or inside
+  one)** can see and call its tools;
+- In every other project its tools **do not appear in the tool list at all**
+  (they are filtered per session), and even if a model insists on a name, the
+  call is refused before execution with a message naming the bound directories;
+- Sessions that are already open are re-evaluated immediately — no dsh restart,
+  and the MCP connection itself is never touched;
+- An existing binding can be changed at any time by clicking that icon again; the
+  dialog opens pre-filled with its current paths;
+- Clearing every path **removes the binding**, returning the server to
+  "available everywhere".
 
-匹配规则（`lib/index.js` 的 `pathKey` / `isWithin`）：
+Matching rules (`pathKey` / `isWithin` in `lib/index.js`):
 
-- 只认**绝对路径**；`~` 会展开成当前用户的主目录。相对路径会被拒绝并提示原因；
-- Windows 下大小写不敏感，`/` 与 `\` 等价，结尾的分隔符可有可无；
-- 判断的是「就是它，或在它下面」，所以绑定 `E:\work\alpha` **不会**放过
-  名字只差一个前缀的兄弟目录 `E:\work\alphabeta`。
+- Only **absolute paths** are accepted; `~` expands to the current user's home
+  directory. A relative path is refused with a reason;
+- On Windows matching is case-insensitive, `/` and `\` are equivalent, and a
+  trailing separator is optional;
+- The test is "is it this directory, or below it", so binding `E:\work\alpha`
+  does **not** let the name-prefix sibling `E:\work\alphabeta` through.
 
-绑定数据存在**本插件自己的文件**里，而不是补丁层：
+Bindings live in **this plugin's own file**, not in the patch layer:
 
 ```
 $DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/bindings.json
 ```
 
-（可用环境变量 `DSH_MCP_MANAGER_BINDINGS` 指向别处。）刻意不写进补丁层，是因为补丁层
-决定运行中的插件树 —— 把绑定写进去意味着每改一次绑定就要重新编排整棵树、重挂所有
-MCP 连接；而绑定只是本插件的数据，改完在运行中的进程里立刻生效。
+(override with the `DSH_MCP_MANAGER_BINDINGS` environment variable). Keeping them
+out of the patch layer is deliberate: that layer composes the running plugin
+tree, so a binding written there would remount every MCP connection on each
+edit. Bindings are just plugin data, and an edit applies immediately in the
+running process.
 
-有意的边界，请知悉：
+Deliberate limits, so you know what you are getting:
 
-- **它不是沙箱**，挡的是「模型能看到并调用的工具」。MCP 服务器进程与连接照常存在
-  （配置行仍是全局的），被限制的是这个会话对它的工具可见性与调用权。
-- **工作目录判断不出来时不拦截**（宁可不拦，也不误伤）：宁可少拦一次，也不要把
-  用户挡在自己项目之外。
-- **`bindings.json` 损坏或缺失时按「没有绑定」处理**，即回到全局可用 ——
-  一次坏编辑不会让服务器在所有项目里都用不了。
-- 绑定按 **serverName** 记录，与该行在补丁层里的 `id` 无关；改名（换 serverName）
-  等于换了一个服务器，需要重新绑定。
+- **It is not a sandbox.** What it restricts is *which tools a model can see and
+  call*. The MCP server process and its connection still exist (the config row
+  remains global); only this session's visibility of, and access to, its tools
+  is constrained.
+- **When the working directory cannot be determined, nothing is blocked**
+  (fail-open): better to miss a block than to lock a user out of their own
+  project.
+- **A damaged or missing `bindings.json` reads as "no bindings"**, i.e. back to
+  globally available — one bad edit cannot make a server unusable everywhere.
+- A binding is keyed by **serverName**, independent of the row's `id` in the
+  patch layer; renaming the server (a new serverName) is a different server and
+  must be bound again.
 
-## 安全约定
+## Security model
 
-- **只响应本机请求。** API 挂在同一个 loopback web server 上，非 loopback 来源直接 403。
-- **写入前必校验。** 每份候选文件都会重新解析为「顶层 loader patch 数组」，
-  解析失败则拒绝写入，因此一次错误编辑不会让下次启动失败。
-- **不碰不归它管的内容。** 文件是用户手写的：注释、无关条目、未知字段在改写后原样保留，
-  只重写被改动的那一个块。
-- **凭据不外传。** 形如 `KEY|PASSWORD|SECRET|TOKEN` 的配置值在读取时被掩码，
-  浏览器回传掩码时再从原值还原，真实密钥不会出现在页面里。
-- **部署内置的服务器只读。** 由 bundle 层提供的行可以停用/启用，但不能编辑或删除。
-- **项目绑定只收本机数据。** 绑定表由同一个 loopback API 读写，同样只接受绝对路径，
-  写入前重解析；它不写入补丁层，因此不会因为一次绑定编辑而影响插件树的编排。
+- **Loopback only.** The API lives on the same loopback web server; non-loopback
+  origins get a 403.
+- **Validate before writing.** Every candidate file is re-parsed as a
+  top-level loader patch array; a parse failure refuses the write, so one bad
+  edit cannot break the next boot.
+- **Nothing outside its jurisdiction.** The file is hand-written by users:
+  comments, unrelated entries and unknown fields survive a rewrite untouched —
+  only the one modified block is rewritten.
+- **Secrets stay local.** Values whose keys look like
+  `KEY|PASSWORD|SECRET|TOKEN` are masked on read, and unmasked again when the
+  browser echoes them back; real secrets never appear on the page.
+- **Bundle-provided servers are read-only.** Rows contributed by the bundle
+  layer can be enabled/disabled but not edited or deleted.
+- **Project bindings only ever hold local data.** The binding table is served by
+  the same loopback API, accepts absolute paths only, and is re-parsed before
+  writing; it never enters the patch layer, so editing a binding cannot affect
+  how the plugin tree is composed.
 
-## 开发
+## Development
 
 ```sh
-node test/run.mjs          # 全部八个测试套件（共 149 项）
+node test/run.mjs          # all eight suites (149 assertions)
 ```
 
-| 套件 | 覆盖范围 |
+| Suite | Coverage |
 | --- | --- |
-| `test/patch.test.mjs` | 补丁层分段、解析、校验、生成与逐字节往返 |
-| `test/yaml.test.mjs` | `js-yaml` 兼容层：能力探测、跳过硬编码不兼容的副本、降级解析下 `!!js` 的语义保真 |
-| `test/import.test.mjs` | 14 种工具的配置格式、TOML 子集、JSON 注释与尾逗号 |
-| `test/editjson.test.mjs` | JSON 模式编辑：原地更新、重命名保留 id 与覆盖、多条拒绝 |
-| `test/host.test.mjs` | 宿主端全部 HTTP 路由，用假的 Cordis 上下文驱动真实 `apply()`；含项目绑定的守卫拦截与按会话工具限制 |
-| `test/client.test.mjs` | 浏览器 bundle 能否被 shell 加载并注册设置页；含模式开关、图标按钮的三处标签载体、卡片不裁切提示 |
-| `test/compose.test.mjs` | 用真实的 bundle 层组合 profile，确认本插件的行能挂载 |
-| `test/live.test.mjs` | 只读地跑真实 profile，确认线上配置能被正确读出且凭据已掩码 |
+| `test/patch.test.mjs` | patch-layer segmentation, parsing, validation, generation and byte-exact round-trips |
+| `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
+| `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
+| `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials and per-session tool restrictions included |
+| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
+| `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
+| `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
 
-测试不依赖任何测试框架，只用 Node 内置的 `node:test`，并复用 profile 中已有的
-`js-yaml`（与运行时同一条解析路径，含 `lib/yaml.js` 的兼容层）。
+The tests use no test framework — just Node's built-in `node:test` — and reuse
+the `js-yaml` from the profile (the same parse path as the runtime, compatibility
+layer in `lib/yaml.js` included).
 
-> `test/compose.test.mjs` 里有一条用例会拿真实的 profile 组合出插件树，然后检查
-> 没有两个 bundle 插入了同一个行 id。它读的是**当前机器上的 profile**，所以如果
-> 你装的某个插件与另一个撞了 id，这条会失败——那是那套 profile 的问题，不是本插件
-> 的回归，报错里会直接给出撞车的 id。
+> One case in `test/compose.test.mjs` composes the real profile's plugin tree and
+> asserts that no two bundles insert the same row id. It reads the profile on
+> **this machine**, so if two installed plugins collide on an id that case fails
+> — that is a problem with your profile, not a regression in this plugin, and the
+> failure names the colliding id.
 
-### 结构
+### Layout
 
-| 文件 | 作用 |
+| File | Purpose |
 | --- | --- |
-| `lib/index.js` | 宿主端：HTTP API、清单投影、写操作、项目绑定的读写与执行 |
-| `lib/import.js` | 导入解析：各工具配置格式 → 本插件的服务器形状 |
-| `lib/patch.js` | 补丁层读写：分段、解析、校验、生成 |
-| `lib/yaml.js` | `js-yaml` 兼容层：副本能力探测、跳过硬编码不兼容的副本、无自定义类型时的降级解析 |
-| `lib/client.js` | 浏览器端：设置页面 UI（手写 lazy-CJS bundle，无构建步骤） |
-| `cordis.patch.yml` | bundle 补丁，把本插件插入 profile 的层栈 |
+| `lib/index.js` | host side: HTTP API, inventory projection, write operations, and project-binding storage plus enforcement |
+| `lib/import.js` | import parsing: each tool's config format → this plugin's server shape |
+| `lib/patch.js` | patch-layer read/write: segmentation, parsing, validation, generation |
+| `lib/yaml.js` | `js-yaml` compatibility: capability probing, skipping an incompatible copy, and a degraded parser when no copy can carry the custom type |
+| `lib/client.js` | browser side: the settings page UI (hand-written lazy-CJS bundle, no build step) |
+| `cordis.patch.yml` | the bundle patch inserting this plugin into the profile's layer stack |
 
-### 辅助脚本
+### Helper scripts
 
-| 脚本 | 作用 |
+| Script | Purpose |
 | --- | --- |
-| `node tools/e2e-import.mjs` | 起真实宿主端，把 14 种工具的配置逐个 POST 到 `/import`，再校验写出的补丁行 |
-| `node tools/roundtrip-json.mjs` | 校验 JSON 模式预填的配置能原样往返（不改任何内容点确认不会丢字段） |
-| `node tools/check-client-bundle.mjs` | 按 shell 的方式加载客户端 bundle，检查注册结果与导航图标 CSS |
-| `node tools/check-segmented.mjs` | 校验分段开关的滑块几何（内缩、半宽、位移）与轨道假设一致 |
-| `node tools/preview-edit-modes.mjs` | 用真实组件渲染编辑弹窗的两种模式，生成 `edit-modes-preview.html` |
-| `node tools/preview-row.mjs` | 用真实组件渲染服务器行的各种形态（用户行 / 内置行 / 停用行 / 已绑定 / 展开），生成 `row-preview.html` |
-| `node tools/preview-actions.mjs` | 逐个渲染图标按钮与它的悬停提示（含 3× 放大），生成 `actions-preview.html` |
-| `node tools/preview-tips.mjs` | 验证提示不被卡片裁切、最后一个按钮的提示右对齐、去掉 `overflow:hidden` 后底部圆角仍在，生成 `tips-preview.html` |
-| `node tools/check-nav-icon.mjs` | 校验导航图标的 mask 载荷是合法可绘制的 16×16 模板 |
-| `node tools/gen-icon-preview.cjs` | 从 dsh 前端 bundle 提取图标，生成 `icon-options.html` 对照页 |
-| `node tools/dump-icon.cjs <IconName>` | 打印某个内置图标的 SVG 路径，便于手写覆盖 |
-| `node tools/verify-release.mjs [版本]` | 发布后验证：registry 是否有该版本、全新安装是否带上了自己的 `js-yaml`、以及「profile 顶层被换成 v5」的两种情形；`--sync-mirror` 顺带等 npmmirror 同步 |
+| `node tools/e2e-import.mjs` | boots a real host and POSTs each of the 14 tool formats to `/import`, then validates the written patch rows |
+| `node tools/roundtrip-json.mjs` | verifies the JSON editor's pre-filled config round-trips byte-for-byte (confirming unchanged content drops no fields) |
+| `node tools/check-client-bundle.mjs` | loads the client bundle the way the shell does and checks the registration result and nav-icon CSS |
+| `node tools/check-segmented.mjs` | checks the segmented switch's slider geometry (inset, half-width, offset) against the track assumptions |
+| `node tools/preview-edit-modes.mjs` | renders both edit-dialog modes with the real components into `edit-modes-preview.html` |
+| `node tools/preview-row.mjs` | renders every shape of server row (user / bundle / builtin / disabled / bound / expanded) into `row-preview.html` |
+| `node tools/preview-actions.mjs` | renders each icon button with its tooltip, one at a time and at 3×, into `actions-preview.html` |
+| `node tools/preview-tips.mjs` | checks that a tooltip escapes the card, that the last button's tip stays right-aligned, and that the bottom corners survive without `overflow:hidden`, into `tips-preview.html` |
+| `node tools/check-nav-icon.mjs` | checks that the nav icon's mask payload is a drawable 16×16 template |
+| `node tools/gen-icon-preview.cjs` | extracts icons from the dsh web bundle into the `icon-options.html` comparison page |
+| `node tools/dump-icon.cjs <IconName>` | prints an icon's SVG path for hand-written overrides |
+| `node tools/verify-release.mjs [version]` | post-publish verification: the registry serves the version, a fresh install pulled its own `js-yaml`, and both halves of the "profile hoists a v5" scenario; `--sync-mirror` also waits for the npmmirror mirror |
 
 ## License
 

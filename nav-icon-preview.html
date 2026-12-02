@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>导航图标覆盖效果</title>
+<title>Navigation icon override preview</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:28px;background:#f6f7f9;color:#1b1d21}
   h1{font-size:17px;margin:0 0 4px}
@@ -20,34 +20,34 @@
   .navIcon{flex:none}
   .navLabel{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<h1>设置侧边栏图标覆盖效果</h1>
-<p class="sub">「MCP 管理」这一行应由插件打上标记并换成链条图标；其余行保持外壳原有图标。
-左侧为浅色主题，右侧为深色主题 —— 图标颜色都来自行文字颜色，因此应随主题变化。</p>
+<h1>Settings sidebar icon override preview</h1>
+<p class="sub">The “MCP Manager” row should be marked by the plugin and swapped for the chain icon; the other rows keep the shell’s original icons.
+Left is the light theme, right is the dark theme — icon color comes from the row text color, so it should follow the theme.</p>
 <div class="wrap">
   
   <div class="panel ">
-    <h2>浅色主题</h2>
+    <h2>Light theme</h2>
     <div class="navList">
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">通用设置</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">模型</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">插件</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Agent 预设</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">已归档会话</span></button>
-      <button type="button" class="navCell active" data-mcpmp-nav><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">MCP 管理</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">插件市场</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">General settings</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Models</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Plugins</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Agent presets</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Archived sessions</span></button>
+      <button type="button" class="navCell active" data-mcpmp-nav><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">MCP Manager</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Plugin marketplace</span></button>
       <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Jet Hub</span></button>
     </div>
   </div>
   <div class="panel dark">
-    <h2>深色主题</h2>
+    <h2>Dark theme</h2>
     <div class="navList">
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">通用设置</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">模型</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">插件</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Agent 预设</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">已归档会话</span></button>
-      <button type="button" class="navCell active" data-mcpmp-nav><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">MCP 管理</span></button>
-      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">插件市场</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">General settings</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Models</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Plugins</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Agent presets</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Archived sessions</span></button>
+      <button type="button" class="navCell active" data-mcpmp-nav><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">MCP Manager</span></button>
+      <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Plugin marketplace</span></button>
       <button type="button" class="navCell"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.375" stroke="currentColor" stroke-width="1.25"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.25"/></svg><span class="navLabel">Jet Hub</span></button>
     </div>
   </div>

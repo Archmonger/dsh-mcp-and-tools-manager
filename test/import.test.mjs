@@ -278,26 +278,26 @@ test('a snippet with no container key is read as the server map itself', () => {
   const { servers, source } = parseMcpConfig(
     JSON.stringify({ myserver: { command: 'uvx', args: ['mcp-server'] } }),
   );
-  assert.equal(source, '单服务器片段');
+  assert.equal(source, 'Single-server snippet');
   assert.equal(servers[0].serverName, 'myserver');
 });
 
 // ── failures are actionable ────────────────────────────────────────────────
 
 test('an empty document is refused with a clear message', () => {
-  assert.throws(() => parseMcpConfig('   '), /配置内容为空/);
+  assert.throws(() => parseMcpConfig('   '), /Configuration content is empty/);
 });
 
 test('a document with no server-looking entries is refused', () => {
-  assert.throws(() => parseMcpConfig(JSON.stringify({ mcpServers: { a: { nope: 1 } } })), /未在配置中找到任何 MCP 服务器条目/);
+  assert.throws(() => parseMcpConfig(JSON.stringify({ mcpServers: { a: { nope: 1 } } })), /No MCP server entries found/);
 });
 
 test('malformed JSON reports a parse failure rather than crashing', () => {
-  assert.throws(() => parseMcpConfig('{"mcpServers": '), /配置解析失败/);
+  assert.throws(() => parseMcpConfig('{"mcpServers": '), /Failed to parse the configuration/);
 });
 
 test('a TOML typo names the offending line', () => {
-  assert.throws(() => parseToml('[mcp_servers.x]\ncommand "npx"\n'), /TOML 第 2 行/);
+  assert.throws(() => parseToml('[mcp_servers.x]\ncommand "npx"\n'), /TOML line 2/);
 });
 
 // ── directly asserted helpers ──────────────────────────────────────────────

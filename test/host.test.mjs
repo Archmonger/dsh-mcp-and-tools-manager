@@ -252,7 +252,7 @@ test('rejects a non-loopback caller', async () => {
       },
     );
     assert.equal(status, 403);
-    assert.match(JSON.parse(payload).error, /本机/);
+    assert.match(JSON.parse(payload).error, /local \(loopback\)|loopback/i);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -581,7 +581,7 @@ test('a bundle-provided row is listed read-only and togglable', async () => {
 
     const remove = await request('POST', '/remove', { id: 'mcp-shared' });
     assert.equal(remove.status, 400);
-    assert.match(remove.body.error, /不能删除|只能停用/);
+    assert.match(remove.body.error, /cannot be deleted|only disabled/i);
   } finally {
     for (const cleanup of cleanups) if (typeof cleanup === 'function') cleanup();
     rmSync(dir, { recursive: true, force: true });
@@ -637,14 +637,14 @@ test('importing rejects a malformed document with an actionable message', async 
   try {
     const bad = await app.request('POST', '/import', { json: '{ not json' });
     assert.equal(bad.status, 400);
-    // The message names the position the parser choked on, and says "配置"
+    // The message names the position the parser choked on, and says "configuration"
     // rather than "JSON" because a TOML paste is a supported input too.
-    assert.match(bad.body.error, /配置解析失败/);
+    assert.match(bad.body.error, /Failed to parse the configuration/i);
     assert.match(bad.body.error, /position|line/u);
 
     const empty = await app.request('POST', '/import', { json: '{"mcpServers":{}}' });
     assert.equal(empty.status, 400);
-    assert.match(empty.body.error, /未在配置中找到/);
+    assert.match(empty.body.error, /No MCP server entries found/i);
   } finally {
     app.dispose();
   }
@@ -655,11 +655,11 @@ test('validation rejects an invalid server name and a duplicate', async () => {
   try {
     const bad = await app.request('POST', '/save', { serverName: 'has space', transport: 'stdio', command: 'npx' });
     assert.equal(bad.status, 400);
-    assert.match(bad.body.error, /服务名/);
+    assert.match(bad.body.error, /Server name/i);
 
     const dup = await app.request('POST', '/save', { serverName: 'dbx', transport: 'stdio', command: 'npx' });
     assert.equal(dup.status, 400);
-    assert.match(dup.body.error, /已存在/);
+    assert.match(dup.body.error, /already exists/i);
   } finally {
     app.dispose();
   }
@@ -693,12 +693,12 @@ test('lang=en asks the host for English messages', async () => {
   }
 });
 
-test('the default language stays Chinese when no lang is asked for', async () => {
+test('the default language falls back to the English table', async () => {
   const app = await boot();
   try {
     const unknown = await app.request('GET', '/nope');
     assert.equal(unknown.status, 404);
-    assert.match(unknown.body.error, /未知接口/u);
+    assert.match(unknown.body.error, /Unknown endpoint/u);
   } finally {
     app.dispose();
   }
@@ -803,7 +803,7 @@ test('restart re-applies the row through fiber.restart() on the newer loader', a
     const { status, body } = await app.request('POST', '/restart', { id: 'mcp-dbx' });
     assert.equal(status, 200, JSON.stringify(body));
     assert.deepEqual(calls, ['restart']);
-    assert.match(body.message, /已重启/u);
+    assert.match(body.message, /Restarted/u);
   } finally {
     app.dispose();
   }
@@ -837,7 +837,7 @@ test('restart reports a disposed fiber as unmounted, and an unknown shape as uns
   try {
     const { status, body } = await disposed.request('POST', '/restart', { id: 'mcp-dbx' });
     assert.equal(status, 400);
-    assert.match(body.error, /未挂载/u);
+    assert.match(body.error, /not mounted/i);
   } finally {
     disposed.dispose();
   }
@@ -846,7 +846,7 @@ test('restart reports a disposed fiber as unmounted, and an unknown shape as uns
   try {
     const { status, body } = await opaque.request('POST', '/restart', { id: 'mcp-dbx' });
     assert.equal(status, 400);
-    assert.match(body.error, /不支持就地重启/u);
+    assert.match(body.error, /in-place restart/i);
   } finally {
     opaque.dispose();
   }
@@ -855,7 +855,7 @@ test('restart reports a disposed fiber as unmounted, and an unknown shape as uns
 // The reported regression, end to end. Another plugin's `js-yaml@^5` hoisted a
 // v5 to the profile root; `new yaml.Type(...)` then threw inside `loadYaml()`
 // and every route answered 500, so the page showed nothing but
-// `加载失败：yaml.Type is not a constructor`. A v5-shaped copy (it parses, it
+// `Failed to load: yaml.Type is not a constructor`. A v5-shaped copy (it parses, it
 // has no custom-type API) is planted where the profile anchor finds it, and the
 // panel must still come up and list the seeded row.
 test('a js-yaml without the custom-type API no longer breaks the panel', async () => {
@@ -1010,7 +1010,7 @@ test('a relative project path is refused, and nothing is written', async () => {
       paths: ['work\\alpha'],
     });
     assert.equal(status, 400, 'a relative path would silently never match a session');
-    assert.match(body.error, /绝对路径/u);
+    assert.match(body.error, /absolute/i);
     assert.equal(existsSync(bindingsPath(app.dir)), false);
   } finally {
     app.dispose();
@@ -1040,9 +1040,8 @@ test('the binding guard denies a bound tool from a session outside its projects'
     const guard = app.guards[0];
 
     const denied = guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') });
-    assert.match(denied, /项目绑定/u);
+    assert.match(denied, /Project binding/u);
     assert.match(denied, /E:\\work\\alpha/u, 'the denial names the bound project');
-    assert.match(denied, /Project binding/u, 'the denial carries an English half too');
 
     assert.equal(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
@@ -1056,7 +1055,7 @@ test('the binding guard denies a bound tool from a session outside its projects'
     );
     assert.match(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alphabeta') }),
-      /项目绑定/u,
+      /Project binding/u,
       'a sibling that merely shares a name prefix must not be treated as inside',
     );
   } finally {

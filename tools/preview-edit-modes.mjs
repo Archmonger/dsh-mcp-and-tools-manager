@@ -116,37 +116,37 @@ const server = {
 };
 
 const dict = {
-  editTitle: '编辑 MCP 服务器',
-  editJsonTitle: '编辑 MCP 服务器（JSON）',
-  editJsonHint: '直接编辑该服务器的 JSON 配置。改服务名即为重命名，原有行与其启用/停用状态都会保留。',
-  modeLabel: '配置模式',
-  modeForm: '表单',
+  editTitle: 'Edit MCP server',
+  editJsonTitle: 'Edit MCP server (JSON)',
+  editJsonHint: 'Edit this server’s JSON configuration directly. Renaming it here renames the row, keeping its id and its enabled/disabled state; switch back to the form to review it.',
+  modeLabel: 'Configuration mode',
+  modeForm: 'Form',
   modeJson: 'JSON',
-  formatsSummary: '支持粘贴以下工具的 MCP 配置（点开查看容器键）',
-  formatsFooter: '键名不同也能识别，无需改写；支持 JSON 注释与尾逗号。',
-  manualWarn: '配置前请确认来源，甄别风险',
+  formatsSummary: 'Accepts MCP configuration pasted from these tools (expand to see the container key)',
+  formatsFooter: 'Different key names are understood as-is — no rewriting needed. JSON comments and trailing commas are fine too.',
+  manualWarn: 'Verify the source and assess the risk before configuring.',
   manualPlaceholder: '',
-  name: '服务名',
-  nameHint: '仅字母、数字、下划线和连字符，1–32 个字符。',
-  transport: '连接方式',
-  transportStdio: 'STDIO（本地命令）',
-  transportHttp: 'Streamable HTTP（远程地址）',
-  command: '命令',
-  commandHint: '例如 npx、uvx，或可执行文件的绝对路径。',
-  args: '参数',
-  argsHint: '每行一个参数。',
-  env: '环境变量',
-  envHint: '每行一个 KEY=VALUE。',
-  cwd: '工作目录',
-  cwdHint: '可选；留空则继承当前工作目录。',
+  name: 'Server name',
+  nameHint: 'Letters, digits, underscore and hyphen only, 1–32 characters.',
+  transport: 'Transport',
+  transportStdio: 'STDIO (local command)',
+  transportHttp: 'Streamable HTTP (remote URL)',
+  command: 'Command',
+  commandHint: 'For example npx, uvx, or an absolute executable path.',
+  args: 'Arguments',
+  argsHint: 'One argument per line.',
+  env: 'Environment',
+  envHint: 'One KEY=VALUE per line.',
+  cwd: 'Working directory',
+  cwdHint: 'Optional; inherits the current directory when empty.',
   url: 'URL',
-  urlHint: '例如 http://localhost:3000/mcp',
-  headers: '请求头',
-  headersHint: '每行一个 KEY=VALUE。',
-  cancel: '取消',
-  confirm: '确认',
-  saving: '保存中…',
-  close: '关闭',
+  urlHint: 'For example http://localhost:3000/mcp',
+  headers: 'Headers',
+  headersHint: 'One KEY=VALUE per line.',
+  cancel: 'Cancel',
+  confirm: 'Confirm',
+  saving: 'Saving…',
+  close: 'Close',
 };
 const t = (key) => dict[key] ?? key;
 
@@ -162,7 +162,7 @@ const jsonOpen = jsonDialog.replace('<details class="mcpmp-formats">', '<details
 const css = styles.map((s) => s.textContent).join('\n');
 const html = `<!doctype html>
 <meta charset="utf-8">
-<title>编辑弹窗：两种模式</title>
+<title>Edit dialog: two modes</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:24px;background:#eef0f3;color:#1b1d21}
   h2{font-size:13px;margin:22px 0 10px;color:#5c6169;font-weight:500}
@@ -171,9 +171,9 @@ const html = `<!doctype html>
   .mcpmp-overlay{position:static;inset:auto;background:transparent;padding:0;display:block}
   .mcpmp-modal{width:660px;max-height:none}
 </style>
-<h2>表单模式 —— 标题右侧是新的分段开关（带滑块与图标）</h2>
+<h2>Form mode — the new segmented switch sits to the right of the title (with a slider and icons)</h2>
 <div class="stage">${formDialog}</div>
-<h2>JSON 模式 —— 含「支持哪些工具」的说明（此处已展开）</h2>
+<h2>JSON mode — includes the “which tools are supported” note (expanded here)</h2>
 <div class="stage">${jsonOpen}</div>
 <style>${css}</style>
 `;
@@ -185,7 +185,7 @@ const checks = [
   ['mode switch rendered', /class="mcpmp-seg"/.test(html)],
   ['sliding pill present', /mcpmp-seg-pill/.test(html)],
   ['switch is a radiogroup', /role="radiogroup"/.test(html)],
-  ['both mode labels present', /表单/.test(html) && /JSON/.test(html)],
+  ['both mode labels present', /Form/.test(html) && /JSON/.test(html)],
   ['switch options carry icons', (html.match(/class="mcpmp-seg-btn[^"]*"><svg/g) ?? []).length >= 2],
   ['format hint rendered', /mcpmp-formats/.test(html)],
   ['format rows present', (html.match(/class="mcpmp-format"/g) ?? []).length >= 5],

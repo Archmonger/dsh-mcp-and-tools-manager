@@ -1,284 +1,393 @@
 # Changelog
 
-本插件的全部重要变更都记录在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
-版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+All notable changes to this plugin are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/), and version numbers
+follow [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
-0.3.1 之前的开发发生在公开仓库建立之前，历史没有保留。
+Development before 0.3.1 happened before the public repository existed, so no
+history was kept.
 
 ## [0.5.2] - 2026-11-21
 
 ### Fixed
 
-- **连接彻底失败的行仍显示「已连接」，与「0 个工具」自相矛盾**
-  ([#6](https://github.com/appthin/dsh-mcp-manager-plus/issues/6))：状态徽章原来取的是
-  Cordis fiber 的生命周期（`FIBER_PHASE[2] = 'active'`），它只回答「插件条目挂载
-  成功了吗」。MCP 子进程是条目加载**之后**才 spawn 的，进程起不来、握手失败、
-  鉴权失败都不会回头改 `fiber.state`，于是 `chrome-devtools-mcp` 这种「Node 版本
-  不满足 engines、npx 一启动就退出」的服务器稳定显示「已连接 · 0 个工具」，而宿主
-  侧实际报 `server is disconnected`。
-  - 现在优先读 `dsh-mcp-client` 自己的连接状态（`connectionStatusOf(fiber)` →
-    `failed` / `closed` / `connecting` / `reconnecting` / `waiting-credentials` /
-    `connected`），映射成「连接失败 / 已断开 / 连接中 / 重连中 / 缺少凭据 / 已连接」，
-    失败原因与重连进度作为悬停提示。状态单元是 `WeakMap` 按 fiber 存的，所以按
-    **裸导入 → loader 内部 import → 各解析锚点（profile、插件目录、`app.asar/dsh`）**
-    依次尝试，拿到哪个副本就用哪个；**新旧两代 `dsh-mcp-client` 都能兼容**（老副本
-    没有这个导出，直接跳过）。
-  - 读不到状态时按工具数兜底：**已启用 + 已挂载 + 0 个工具**降级为「可能未连接」
-    （黄点），不再声称已连接；已有工具的行不加这个字段，因为工具注册本身已证明
-    握手成功过。
-  - 顺带修掉两处同源的矛盾：「已启用 ✓」在连接确认断开时不再绘制（原来它和
-    「连接失败」并排出现）；展开后的空态在握手已确认时改用「服务器已连接，但未提供
-    任何工具」，不再用「可能未连接」的含糊说法。
-  - `live.phase` 的含义与取值**保持不变**（仍是对条目生命周期的回答），新增的
-    真实状态放在 `live.connection`，旧前端与旧测试不受影响。
-  - 回归用例 7 项（测试总数 149 → 157）：握手失败但 fiber 为 `active`、确认连接且
-    0 工具不降级、无状态可读且 0 工具的兜底、有工具时不加字段、已停用行不报连接
-    问题，以及客户端侧的状态映射、勾选条件与空态文案。测试通过
-    `DSH_MCP_MANAGER_STATUS_MODULE` 注入一个假的桥接模块，不依赖真机安装的包。
-- **行预览工具丢掉 `style` 对象**（仅开发脚本 `tools/preview-row.mjs`）：序列化
-  JSX 树时把 `style={{...}}` 整个跳过，头像的底色是行内样式，于是预览页渲染成
-  白字白底，任何按预览页做对比度检查都会误报 1:1。现在会把样式对象写成内联
-  CSS，预览与真实渲染一致。
+- **Rows whose connection failed outright still showed "Connected", contradicting
+  "0 tools"** ([#6](https://github.com/appthin/dsh-mcp-manager-plus/issues/6)):
+  the status badge used to read the Cordis fiber's lifecycle
+  (`FIBER_PHASE[2] = 'active'`), which only answers "did the plugin entry mount
+  successfully". The MCP child process is spawned **after** the entry loads, so a
+  process that never starts, a failed handshake or a failed auth never goes back
+  to change `fiber.state`, and a server like `chrome-devtools-mcp` — "Node
+  version does not satisfy engines, npx exits as soon as it starts" — steadily
+  showed "Connected · 0 tools" while the host side actually reported
+  `server is disconnected`.
+  - It now prefers `dsh-mcp-client`'s own connection state
+    (`connectionStatusOf(fiber)` → `failed` / `closed` / `connecting` /
+    `reconnecting` / `waiting-credentials` / `connected`), mapped to
+    "Failed / Disconnected / Connecting / Reconnecting / Missing credentials /
+    Connected", with the failure reason and reconnect progress as the hover
+    tooltip. The status cell is stored per fiber in a `WeakMap`, so it tries, in
+    order, the **bare import → the loader's internal import → each resolution
+    anchor (profile, plugin directory, `app.asar/dsh`)** and uses whichever copy
+    it gets; **both the old and the new generation of `dsh-mcp-client` are
+    supported** (the old copy lacks this export, so it is skipped).
+  - When the state cannot be read, it falls back to the tool count: **enabled +
+    mounted + 0 tools** degrades to "May be disconnected" (amber dot) instead of
+    claiming a connection; rows that have tools do not get this field, because
+    registered tools already prove the handshake succeeded.
+  - Two contradictions from the same source were fixed along the way: the
+    "enabled ✓" check is no longer drawn when the connection is confirmed down
+    (it used to appear next to "Failed"), and the expanded empty state, when the
+    handshake is confirmed, now says "Server connected, but exposes no tools"
+    instead of the vague "May be disconnected".
+  - The meaning and values of `live.phase` **stay unchanged** (it still answers
+    the entry-lifecycle question); the new real state lives in
+    `live.connection`, so old frontends and old tests are unaffected.
+  - 7 regression cases (149 → 157 tests in total): handshake failed but the fiber
+    is `active`; a confirmed connection with 0 tools does not degrade; no state
+    readable and 0 tools falls back; no field added when there are tools; a
+    disabled row reports no connection problem; plus the client-side state
+    mapping, the check-mark condition and the empty-state copy. The tests inject
+    a fake bridge module through `DSH_MCP_MANAGER_STATUS_MODULE`, so they do not
+    depend on a package actually installed on the machine.
+- **The row preview tool dropped the `style` object** (dev script
+  `tools/preview-row.mjs` only): serializing the JSX tree skipped
+  `style={{...}}` entirely, and the avatar's background colour is an inline
+  style, so the preview page rendered white text on a white background and any
+  contrast check done against the preview page falsely reported 1:1. Style
+  objects are now written out as inline CSS, so the preview matches the real
+  render.
 
 ## [0.5.0] - 2026-11-11
 
 ### Added
 
-- **项目绑定**：把某个 MCP 服务器限定在指定的项目目录里，其它项目看不到、也调不动
-  它的工具；清空路径即恢复全局可用。
-  - 页面每行新增「项目绑定」入口（bundle 提供的行也可以绑，因为绑定表是本插件
-    自己的数据）；弹窗每行填一个绝对路径，列表上以标签显示当前状态
-    （「全局可用」/「仅限 N 个项目」），展开服务器时也有一条绑定摘要；
-    已有绑定再点一次会预填当前路径，改完即生效；
-  - 新增宿主路由 `POST /mcp-manager-plus/bind`；清单投影为每个服务器带上
-    `binding: { paths, restricted }`，并回传绑定文件路径 `bindingsPath`；
-  - 绑定数据写在
+- **Project binding**: restrict an MCP server to specific project directories;
+  other projects can neither see nor call its tools; clearing every path
+  restores global availability.
+  - Every row gains a "Project binding" entry (bundle-provided rows can be bound
+    too, since the binding table is this plugin's own data); the dialog takes
+    one absolute path per line, the list shows the current state as a chip
+    ("All projects" / "Bound to N project(s)"), and expanding a server shows a
+    binding summary as well; clicking an existing binding again pre-fills the
+    current paths, and edits take effect as soon as they are saved;
+  - New host route `POST /mcp-manager-plus/bind`; the inventory projection
+    carries `binding: { paths, restricted }` for each server and also returns the
+    binding file path `bindingsPath`;
+  - Binding data is written to
     `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/bindings.json`
-    （可用环境变量 `DSH_MCP_MANAGER_BINDINGS` 指向别处）。**刻意不写补丁层**：
-    补丁层决定运行中的插件树，写进去意味着每改一次绑定都要重新编排整棵树、重挂
-    所有 MCP 连接；绑定只是本插件的数据，改完在运行中的进程里立刻生效；
-  - 执行分两层：**会话作用域**的 `ctx.tools.restrict()` 把工具从该会话的可见集合里
-    摘掉（所以工具列表里直接看不到），**根作用域**的 `ctx.tools.guard()` 再拦一次
-    调用 —— 守卫在可扩展的 `tools/pre-execute` 放行之后运行，且没有任何守卫能把
-    别人拒绝的调用改回允许，因此就算模型硬报一个工具名也执行不了；
-  - 在 `agent/created` 与 `agent/pre-step` 两处同步：新会话、已经开着的会话、
-    中途换了工作目录的会话都会被重新判定。目录取值顺序是
-    `workingDirectory.get(session)` → 会话头的 `cwd` → `workingDirectory.defaultDirectory`；
-  - 匹配规则：只认绝对路径，`~` 展开为主目录，Windows 下大小写不敏感、`/` 与 `\`
-    等价、结尾分隔符可有可无；判定「就是它或在它下面」，所以绑定 `E:\work\alpha`
-    不会放过名字只差前缀的兄弟目录 `E:\work\alphabeta`；
-  - 有意留的边界（都写进了 README）：工作目录判断不出来时不拦截（宁可少拦一次，
-    也不误伤）；`bindings.json` 缺失或损坏时按「没有绑定」处理，一次坏编辑不会让
-    服务器在所有项目里都用不了；绑定按 **serverName** 记录，与补丁层的行 `id` 无关。
-- 回归用例 18 项（测试总数 131 → 149）。项目绑定 14 项：清单投影与绑定文件不因读取
-  而创建、绑定落盘与解除、路径归一化与去重、相对路径被拒、未知服务器被拒、守卫的
-  放行/拒绝（含大小写、子目录、前缀兄弟目录、无会话、非 MCP 工具名、带下划线的
-  serverName）、`agent/created` 与 `agent/pre-step` 的按会话限制与去重、改绑定后对
-  活动会话的回收、目录判断不出来时两侧一致地不拦截、绑定文件损坏时照常可用，以及
-  声明过的 effect 在 dispose 时全部撤销。图标按钮 4 项：四个动作共用同一个构造函数、
-  三处标签载体齐备、样式表真的把 `data-tip` 画成提示且不参与命中；用户行不再渲染
-  「配置文件」且该字典项已删除；绑定状态紧跟工具数量、来源标签只出现在非用户行；
-  卡片不裁切、底角仍圆、悬停抬起。
-- 三个预览脚本，用真实组件与真实样式表把这一块渲染成静态页，便于目测：
-  `tools/preview-row.mjs`（各种行形态）、`tools/preview-actions.mjs`（逐个按钮 +
-  3× 放大）、`tools/preview-tips.mjs`（提示越界与底角）。
-- 重新截了 `screenshot1.jpg` / `screenshot5.jpg`，它们现在显示图标按钮与绑定状态。
+    (point it elsewhere with the `DSH_MCP_MANAGER_BINDINGS` environment
+    variable). **Deliberately not written into the patch layer**: that layer
+    decides the running plugin tree, so writing bindings into it would mean
+    re-orchestrating the whole tree and remounting every MCP connection on each
+    edit; a binding is just this plugin's data, and an edit applies immediately
+    in the running process;
+  - Enforcement has two layers: a **session-scoped** `ctx.tools.restrict()`
+    removes the tools from that session's visible set (so they are simply absent
+    from the tool list), and a **root-scoped** `ctx.tools.guard()` blocks the call
+    again — the guard runs after the extensible `tools/pre-execute` allows it, and
+    no guard can turn a call another guard denied back into an allowed one, so
+    even a model insisting on a tool name cannot get it executed;
+  - Synced at both `agent/created` and `agent/pre-step`: new sessions,
+    already-open sessions and sessions that switched working directory mid-way
+    are all re-evaluated. The directory is resolved in this order:
+    `workingDirectory.get(session)` → the session header's `cwd` →
+    `workingDirectory.defaultDirectory`;
+  - Matching rules: absolute paths only, `~` expands to the home directory,
+    case-insensitive on Windows, `/` and `\` equivalent, trailing separator
+    optional; the test is "is it this directory or below it", so binding
+    `E:\work\alpha` does not let the name-prefix sibling `E:\work\alphabeta`
+    through;
+  - Deliberate boundaries (all written into the README): when the working
+    directory cannot be determined nothing is blocked (better to miss a block
+    than to hurt someone); a missing or damaged `bindings.json` reads as "no
+    bindings", so one bad edit cannot make a server unusable in every project;
+    bindings are keyed by **serverName**, independent of the patch layer's row
+    `id`.
+- 18 regression cases (131 → 149 tests in total). 14 for project binding: the
+  inventory projection and the binding file are not created merely by reading;
+  binding persisted and cleared; path normalisation and de-duplication; relative
+  paths refused; unknown servers refused; guard allow/deny (including case,
+  subdirectories, prefix siblings, no session, non-MCP tool names, underscored
+  serverNames); per-session restriction and de-duplication at `agent/created` and
+  `agent/pre-step`; active sessions re-evaluated after a binding change;
+  consistent non-blocking on both sides when the directory cannot be determined;
+  still usable when the binding file is damaged; and every declared effect torn
+  down on dispose. 4 for icon buttons: the four actions share one constructor;
+  all three label carriers present; the stylesheet really paints `data-tip` as a
+  tooltip that does not take hits; user rows no longer render "Config file" and
+  that dictionary entry has been deleted; binding state follows the tool count,
+  and the source tag appears only on non-user rows; the card does not clip, the
+  bottom corners stay round, and hover lifts it.
+- Three preview scripts that render this area into static pages with the real
+  components and the real stylesheet, for eyeballing: `tools/preview-row.mjs`
+  (every row shape), `tools/preview-actions.mjs` (each button + 3× zoom) and
+  `tools/preview-tips.mjs` (tooltip overflow and bottom corners).
+- Re-took `screenshot1.jpg` / `screenshot5.jpg`; they now show the icon buttons
+  and the binding state.
 
 ### Changed
 
-- **每行的操作按钮改为图标按钮**：编辑、重启、删除、项目绑定四个动作现在只画图标
-  （铅笔 / 圆箭头 / 垃圾桶 / 带锁的文件夹），文字移到悬停提示里。名称同时写在
-  `title`、`aria-label` 与 `data-tip` 上：`aria-label` 是读屏用的无障碍名称，
-  `title` 是触控与不支持 CSS 时的原生提示，`data-tip` 由样式表画出更快、可截图的
-  提示气泡（原生 `title` 要等约一秒）。提示在键盘聚焦时同样出现，且
-  `pointer-events:none`，不会把触发它的悬停吃掉。按钮尺寸与原来一样是
-  30×26（`.mcpmp-icon` 定宽，`.mcpmp-btn-sm` 定高），不会因为只剩图标而变小。
-- **行尾那个「配置文件」标签去掉了**：用户自己的服务器是最常见的一行，这个标签只是
-  把有用信息挤到第二行的噪音；服务器来源只对 bundle 行与内置行还有意义，所以它们的
-  「部署内置」/「内置能力」标签保留。空出来的位置改放**项目绑定状态**
-  （「全局可用」/「仅限 N 个项目」），已绑定时标签文字变绿、悬停可看目录；
-  字典里随之失效的 `sourceUser` 已删除（中英两处）。
-- `inject` 由 `['webServer']` 变为 `['webServer', 'tools']`：守卫与按会话限制就是本
-  特性的执行方式，声明成硬依赖会让插件在缺少 `tools` 时停泊，而不是「挂载了却没有
-  执行者」。
-- README.md / README.en.md 增补「服务器行」与「项目绑定」两节、更新截图说明，
-  并写明它不是沙箱、以及上面那些有意留的边界。
+- **Each row's action buttons became icon buttons**: edit, restart, delete and
+  project binding now draw only icons (pencil / circular arrow / bin / locked
+  folder), with the text moved into the hover tooltip. The name is written to
+  `title`, `aria-label` and `data-tip` at once: `aria-label` is the accessible
+  name for screen readers, `title` is the native tooltip for touch and for
+  anything that ignores CSS, and `data-tip` is the tooltip the stylesheet paints
+  faster and that shows up in screenshots (the native `title` waits about a
+  second). The tooltip also appears on keyboard focus, and is
+  `pointer-events:none`, so it never eats the hover that triggered it. Buttons
+  keep their original 30×26 size (`.mcpmp-icon` fixes the width, `.mcpmp-btn-sm`
+  the height), so they do not shrink just because only an icon is left.
+- **The "Config file" tag at the end of the row is gone**: the user's own servers
+  are the most common row, and that tag was only noise pushing useful
+  information onto the second line; the server source still matters only for
+  bundle rows and built-in rows, so their "Deployment" / "Built-in" tags stay.
+  The freed slot now holds the **project-binding state** ("All projects" /
+  "Bound to N project(s)"), turning green when bound, with the directories on
+  hover; the dictionary's now-unused `sourceUser` has been deleted (both the
+  Chinese and the English one).
+- `inject` changed from `['webServer']` to `['webServer', 'tools']`: the guard
+  and the per-session restriction are how this feature is enforced, so declaring
+  them as hard dependencies makes the plugin park when `tools` is missing,
+  instead of being "mounted but with no enforcer".
+- README.md / README.en.md gained the "The server row" and "Project binding"
+  sections, updated screenshot descriptions, and state that it is not a sandbox
+  and list the deliberate boundaries above.
 
 ### Fixed
 
-- **悬停提示会被卡片裁掉**：`.mcpmp-card` 原本靠 `overflow:hidden` 给底角收圆，
-  而图标按钮的提示要画在按钮上方、越出卡片边界，于是被裁成两半。现在卡片不再裁切，
-  底角改由 `> *:last-child` 自己承担；卡片同时建立堆叠上下文，悬停时抬高一层，
-  提示不会被上面那张卡片盖住。
+- **Hover tooltips were clipped by the card**: `.mcpmp-card` used to round its
+  bottom corners with `overflow:hidden`, but the icon buttons' tooltips are drawn
+  above the button, beyond the card boundary, and were cut in half. The card no
+  longer clips; the bottom corners are now handled by `> *:last-child` itself;
+  and the card establishes a stacking context and lifts one layer on hover, so a
+  tooltip is not covered by the card above.
 
 ## [0.4.5] - 2026-11-08
 
 ### Fixed
 
-- **DSH 0.2.2-rc.1 的设置侧边栏里，本行并排出现两个图标（左边链条例、右边齿轮）**：
-  新版 shell 把导航行图标改成了 `settings.section.icon` 槽位，并把自己画的默认
-  齿轮包进 `<span class="navIcon">`。于是旧的样式兜底
-  （`button[data-mcpmp-nav]>svg:first-child` 隐藏 + `::before` 遮罩）既隐藏不掉
-  齿轮，又照常画出自己的链条，两枚图标并排 —— 用户截图里的正是这一现象。
-  现在**优先把图标注册进这个槽位**（注册 id 必须等于 section 的 id `mcp`，shell
-  按行的 id 取用，取不到才回落到默认齿轮）；槽位存在时旧的「标记行 + 遮罩」整条
-  链路直接关掉，行里只剩插件自己的链条图标。
-- 没有该槽位的老版本（0.1.6-alpha.1 … 0.2.1）行为不变：页面照常注册，
-  旧兜底仍接管这一行。
+- **In DSH 0.2.2-rc.1's settings sidebar, this row showed two icons side by side
+  (the chain-link on the left, the gear on the right)**: the newer shell moved
+  the nav-row icon to the `settings.section.icon` slot and wrapped the default
+  gear it draws itself in `<span class="navIcon">`. So the old style fallback
+  (hide `button[data-mcpmp-nav]>svg:first-child` + `::before` mask) could neither
+  hide the gear nor stop drawing its own chain, and two icons sat side by side —
+  exactly what the user's screenshot showed. It now **prefers registering the
+  icon into that slot** (the registration id must equal the section's id `mcp`;
+  the shell picks by row id and only falls back to the default gear when it finds
+  nothing); when the slot exists, the whole old "mark the row + mask" chain is
+  switched off, leaving only the plugin's own chain icon in the row.
+- Older versions without that slot (0.1.6-alpha.1 … 0.2.1) behave as before: the
+  page registers as usual, and the old fallback still takes over the row.
 
 ### Added
 
-- 回归用例：槽位可用时图标注册进去（id 与 section 一致、尺寸跟随槽位、颜色走
-  `currentColor`）；槽位可用时不再启动行标记（否则就是这次的双图标）；
-  槽位缺失时页面仍注册、兜底仍在观察（测试总数 127 → 131）。
+- Regression cases: the icon is registered into the slot when it is available
+  (id matches the section, size follows the slot, colour via `currentColor`); row
+  marking is no longer started when the slot is available (otherwise that would
+  be the double icon again); the page still registers and the fallback is still
+  observing when the slot is missing (127 → 131 tests in total).
 
 ## [0.4.4] - 2026-10-15
 
 ### Fixed
 
-- **profile 顶层被提升到 `js-yaml` v5 时整页「加载失败：yaml.Type is not a constructor」**：
-  `loadYaml()` 用 v3/v4 的自定义类型 API（`new yaml.Type(...)` + `schema.extend(...)`）
-  承载 `!!js` 标签，而 `js-yaml` 一直是按 profile 锚点解析的——任何别的插件
-  （如声明 `js-yaml@^5` 的插件）把 v5 提升到 profile 顶层后，`new yaml.Type(...)`
-  就抛错，所有路由 500、面板完全不可用（感谢 @asfre 的报告与定位）。
-  现在不再「谁先解析到就用谁」，而是在新增的 `lib/yaml.js` 里**探测能力**：
-  一个副本构造不出 `!!js` 类型就跳过、继续沿锚点往下找，于是插件在
-  `dependencies` 中钉住的 `js-yaml@^4.1.0` 会接管，而不是被顶层提升的 v5 拖垮
-- **所有副本都不兼容时仍有兜底**：若插件目录与 profile 里没有任何能构造自定义类型的
-  副本，也不再抛错，而是改用兼容解析——解析前把 `!!js` 标签替换成占位符、解析后再
-  还原为表达式节点（扫描会跳过引号与注释内的文本，`args: ["echo !!js x"]`、
-  `PLAIN: "!!js not a tag"` 这类值不会被误判成表达式）。面板因此照常加载与管理，
-  且 `!!js` 语义不被改写：降级解析与快路径读出的值完全相同，回写的字节也完全一致
-- 降级时在页面「配置提示」里写明实际解析到的 `js-yaml` 与降级状态，不再静默降级
+- **When the profile top level was hoisted to `js-yaml` v5, the whole page failed
+  with "Load failed: yaml.Type is not a constructor"**: `loadYaml()` used the
+  v3/v4 custom-type API (`new yaml.Type(...)` + `schema.extend(...)`) to carry
+  the `!!js` tag, while `js-yaml` was always resolved through the profile anchor
+  — once any other plugin (e.g. one declaring `js-yaml@^5`) hoisted v5 to the
+  profile top level, `new yaml.Type(...)` threw, every route returned 500 and the
+  panel was completely unusable (thanks to @asfre for the report and the
+  diagnosis). It no longer uses "whichever resolves first"; instead the new
+  `lib/yaml.js` **probes capabilities**: a copy that cannot construct a `!!js`
+  type is skipped and the search continues down the anchors, so the
+  `js-yaml@^4.1.0` pinned in `dependencies` takes over instead of being dragged
+  down by a hoisted v5
+- **There is still a fallback when no copy is compatible**: if neither the plugin
+  directory nor the profile has a copy that can construct the custom type, it no
+  longer throws either, but switches to a compatible parse — replace the `!!js`
+  tag with a placeholder before parsing, then restore it into an expression node
+  afterwards (the scan skips text inside quotes and comments, so values like
+  `args: ["echo !!js x"]` and `PLAIN: "!!js not a tag"` are not mistaken for
+  expressions). The panel therefore loads and manages as usual, and `!!js`
+  semantics are not rewritten: the degraded parse reads exactly the same values
+  as the fast path, and the bytes written back are exactly identical
+- When degraded, the page's "Config tips" states the `js-yaml` actually resolved
+  and the degraded status, instead of degrading silently
 
 ### Added
 
-- `dependencies` 新增 `js-yaml: ^4.1.0`：插件自带确定的副本，不再依赖 profile 顶层
-  提升结果；解析顺序仍是 profile 锚点优先（与载入器 include 插件一致），只是不再
-  接受一个无法承载 `!!js` 的副本
-- 回归用例 `test/yaml.test.mjs`（11 项）：能力探测（`Type` 抛错、缺 `extend`、
-  非对象等形态）、注入加载器验证「profile 锚点的不兼容副本让位于插件的可用副本」、
-  完全没有可解析副本时报出明确错误，以及降级解析下 `!!js` 的行内 / 块 / 流式三种
-  写法、「与快路径逐字节一致」、「回写后仍能通过校验并往返」
-- 回归用例 `test/host.test.mjs`：在临时 profile 里放一个「v5 形状」（可解析、无自定义
-  类型）的 `js-yaml`，`GET /servers` 必须仍返回 200 并列出种子行，而不是整页不可用
-  （测试总数 115 → 127）
+- `js-yaml: ^4.1.0` added to `dependencies`: the plugin ships its own known-good
+  copy and no longer depends on what the profile top level hoisted; the
+  resolution order is still profile-anchor-first (matching how the loader
+  includes plugins), it just no longer accepts a copy that cannot carry `!!js`
+- Regression suite `test/yaml.test.mjs` (11 cases): capability probing (`Type`
+  throwing, missing `extend`, non-object shapes and the like), an injected loader
+  verifying "an incompatible copy at the profile anchor yields to the plugin's
+  usable copy", a clear error when no parsable copy exists at all, and `!!js`
+  inline / block / flow styles under the degraded parse, "byte-for-byte identical
+  to the fast path", and "still validates and round-trips after writing back"
+- Regression case in `test/host.test.mjs`: put a "v5-shaped" (parsable, no custom
+  types) `js-yaml` into a temporary profile; `GET /servers` must still return 200
+  and list the seed rows, instead of the whole page becoming unusable
+  (115 → 127 tests in total)
 
 ## [0.4.3] - 2026-10-09
 
 ### Fixed
 
-- **安装路径含空格时补丁文件被误判为「不可写」**（DSH Desktop / Windows）：
-  `fromFileUrl()` 用 `new URL().pathname` 读取路径，会保留百分号编码——DSH Desktop
-  以 `file://` URL 传入 include 路径，`D:\DeepSeek Harness\` 因此变成
-  `DeepSeek%20Harness`，指向一个并不存在的文件，`W_OK` 探测失败后页面报
-  「配置文件不可写」并拒绝所有保存。现在改用 `fileURLToPath()`（解码 `%20`
-  等转义，并正确处理 Windows 盘符前导斜杠与 UNC 主机），手动解析仅作兜底
-  （感谢 @Lzh3070 的报告与定位）
-- **暗色主题下主按钮白底白字、文字不可读**：`.mcpmp-btn-primary` 把前景硬编码成
-  `#fff`，而背景用的 `--dsw-alias-brand-primary` 会随主题翻转（亮色 `#0f1115`、
-  暗色 `#f9fafb`），暗色下于是成了白字配近白底。现在按 harness 自身主按钮的配对
-  改用 `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`
-  （分别以 `brand-primary` / `label-primary-inverted` / `#fff` 兜底），hover 换成
-  官方的 `--dsw-alias-button-primary-hover`，取代在近白底上几乎无效的
-  `filter:brightness(1.08)`（感谢 @OTH-C3 的报告与定位）
+- **The patch file was wrongly judged "not writable" when the install path
+  contains spaces** (DSH Desktop / Windows): `fromFileUrl()` read the path with
+  `new URL().pathname`, which keeps percent-encoding — DSH Desktop passes the
+  include path as a `file://` URL, so `D:\DeepSeek Harness\` became
+  `DeepSeek%20Harness`, pointing at a file that does not exist, and after the
+  `W_OK` probe failed the page reported "The configuration file is not writable"
+  and refused every save. It now uses `fileURLToPath()` (decoding `%20` and other
+  escapes, and handling the Windows drive-letter leading slash and UNC hosts
+  correctly), with manual parsing only as a fallback (thanks to @Lzh3070 for the
+  report and the diagnosis)
+- **In the dark theme the primary button was white on white, with unreadable
+  text**: `.mcpmp-btn-primary` hard-coded its foreground to `#fff`, while the
+  background used `--dsw-alias-brand-primary`, which flips with the theme (light
+  `#0f1115`, dark `#f9fafb`), so in the dark theme it became white text on a
+  near-white background. It now follows the harness's own primary-button pairing
+  with `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`
+  (falling back to `brand-primary` / `label-primary-inverted` / `#fff`
+  respectively), and hover uses the official
+  `--dsw-alias-button-primary-hover` instead of `filter:brightness(1.08)`, which
+  is nearly ineffective on a near-white background (thanks to @OTH-C3 for the
+  report and the diagnosis)
 
 ### Added
 
-- 回归用例：`file://` include 路径含 `%20` 时，`patchPath` 必须指向真实文件且
-  `writable` 必须为 `true`；把 `lib/index.js` 还原成旧实现可复现该用例失败
-- 回归用例：任何把「会随主题翻转的填充色」（`brand-primary` /
-  `button-primary-fill`）与字面前景色写进同一条规则的样式都会被判失败
-  （测试总数 113 → 115）
+- Regression case: when the `file://` include path contains `%20`, `patchPath`
+  must point at the real file and `writable` must be `true`; reverting
+  `lib/index.js` to the old implementation reproduces the failure of that case
+- Regression case: any style that writes a "fill colour that flips with the
+  theme" (`brand-primary` / `button-primary-fill`) and a literal foreground into
+  the same rule is judged a failure (113 → 115 tests in total)
 
 ## [0.4.2] - 2026-09-30
 
 ### Fixed
 
-- **`peerDependencies` 的版本范围在预发布版本上不成立**：上一版写的
-  `>=0.1.6-alpha.1 <0.3.0` 在 pnpm 的默认语义（不含 `includePrerelease`）下会把
-  `0.2.0-rc.1`、`0.2.0-rc.2` 这类预发布版本静默排除——node-semver 只放行
-  「与范围内某个比较符同 `major.minor.patch` 且本身带预发布标签」的版本。
-  于是 dsh-market 在其它机器上更新时报「插件声明的一个依赖版本范围在 registry 上
-  没有可满足的版本」。已改为显式预发布分支：
-  `>=0.1.6-alpha.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0`，
-  在 pnpm 默认语义与 harness 兼容门禁两种模式下都满足 `0.1.6-alpha.1` 与
-  `0.2.0-rc.x`，并仍然拒绝 `0.3.0`
+- **The `peerDependencies` version range did not hold for prereleases**: the
+  range written in the previous version, `>=0.1.6-alpha.1 <0.3.0`, silently
+  excluded prereleases such as `0.2.0-rc.1` and `0.2.0-rc.2` under pnpm's default
+  semantics (without `includePrerelease`) — node-semver only lets through
+  versions that "share `major.minor.patch` with one of the comparators in the
+  range and carry a prerelease tag themselves". So when dsh-market updated on
+  other machines it reported "a dependency version range declared by the plugin
+  has no satisfiable version on the registry". It has been changed to explicit
+  prerelease branches: `>=0.1.6-alpha.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0`, which
+  satisfies `0.1.6-alpha.1` and `0.2.0-rc.x` under both pnpm's default semantics
+  and the harness compatibility gate, and still rejects `0.3.0`
 
-> 附：0.4.1 发布后 `registry.npmmirror.com` 镜像未同步到该版本，更新失败的另一半
-> 原因是镜像缺版本；本版已重新发布并触发镜像同步。
+> Note: after 0.4.1 was published, the `registry.npmmirror.com` mirror had not
+> synced to that version; the other half of the update failure was the mirror
+> missing the version. This release was republished and the mirror sync was
+> triggered.
 
 ## [0.4.1] - 2026-09-29
 
-适配 dsh 0.2.0-rc.2（从 0.1.6-alpha.1 升级）。升级本身没有改动本插件使用的任何接口，
-但升级同时把 `@deepseek-ai/cordis-plugin-loader` 从 1.0.3 抬到了 1.0.5，其中一处私有 API
-被移除，故有此版本。
+Adapted to dsh 0.2.0-rc.2 (upgraded from 0.1.6-alpha.1). The upgrade itself did
+not change any interface this plugin uses, but it also raised
+`@deepseek-ai/cordis-plugin-loader` from 1.0.3 to 1.0.5, which removed one
+private API — hence this version.
 
 ### Fixed
 
-- **「重启」在 dsh 0.2.0-rc.2 上恒为失败**：旧代码用 loader 的私有
-  `entry._dispose()` 重建行（0.1.6-alpha.1 携带的 loader 1.0.3 有该方法），
-  而 0.2.0-rc.2 携带的 1.0.5 已将其删除，于是「重启」总是返回
-  「当前载入器不支持就地重启，请重启 dsh 进程」。现在优先调用公开的
-  `entry.fiber.restart()`，并保留 `_dispose()` + `init()` 分支兼容旧版 loader
-- **测试不再依赖本机 profile 状态**：`test/live.test.mjs` 原先拿本机真实的
-  `cordis.patch.yml` 判断行的启停，本机把 `dbx` 停用后，两个用例便误报
-  `active`/`failed` 断言失败（实测：只删掉那一条停用覆盖即全部通过）。
-  这两类用例改为在临时 profile 上运行，不再受本机状态影响
+- **"Restart" always failed on dsh 0.2.0-rc.2**: the old code rebuilt the row
+  with the loader's private `entry._dispose()` (loader 1.0.3, shipped with
+  0.1.6-alpha.1, had that method), while 1.0.5, shipped with 0.2.0-rc.2, has
+  deleted it, so "Restart" always returned "The current loader does not support
+  in-place restart; restart the dsh process instead". It now prefers the public
+  `entry.fiber.restart()`, and keeps the `_dispose()` + `init()` branch for
+  compatibility with older loaders
+- **Tests no longer depend on the local profile's state**: `test/live.test.mjs`
+  used to judge row enablement from the machine's real `cordis.patch.yml`, so
+  after `dbx` was disabled locally two cases falsely failed the `active` /
+  `failed` assertions (measured: deleting just that one disable override made
+  them all pass). These two kinds of cases now run against a temporary profile
+  and are no longer affected by local state
 
 ### Added
 
-- 新增重启路径回归用例：分别覆盖 `fiber.restart()`、`_dispose()` + `init()`、
-  fiber 已销毁、以及两种形态都不具备共 4 种情形；`live` 套件另补
-  「patch 层停用优先于 loader 条目」和「部署提供的行仍被列出」两个用例
-  （测试总数 108 → 113）
-- **插件卡片元数据**：新增 `locale/zh.json` 与 `locale/en.json`（标题、描述）和
-  `icon.svg`，并在 `package.json` 中声明 `icon` 与 `./locale/*.json` 导出。
-  dsh 0.2.0 的插件市场卡片与设置页插件清单会直接读取它们，无需激活插件
-- **`peerDependencies`**：声明 `@deepseek-ai/dsh: ">=0.1.6-alpha.1 <0.3.0"`
-  （`optional: true`，不影响安装），让 dsh 的兼容性门禁能在运行时版本不匹配时明确报错，
-  而不是静默加载
+- New regression cases for the restart path: covering `fiber.restart()`,
+  `_dispose()` + `init()`, a fiber already destroyed, and neither shape
+  available — 4 situations in total; the `live` suite also gained "a patch-layer
+  disable takes precedence over the loader entry" and "deployment-provided rows
+  are still listed" (108 → 113 tests in total)
+- **Plugin card metadata**: new `locale/zh.json` and `locale/en.json` (title,
+  description) and `icon.svg`, plus `icon` and the `./locale/*.json` export
+  declared in `package.json`. dsh 0.2.0's plugin-market card and the
+  settings-page plugin list read them directly, without activating the plugin
+- **`peerDependencies`**: declares `@deepseek-ai/dsh: ">=0.1.6-alpha.1 <0.3.0"`
+  (`optional: true`, so it does not affect installation), letting dsh's
+  compatibility gate report clearly when the runtime version does not match,
+  instead of loading silently
 
 ## [0.4.0] - 2026-09-17
 
 ### Added
 
-- **多语言界面（中文 / English）**：页面头部新增语言切换器（自动 / 中文 / English）
-  - 「自动」跟随 harness 界面语言；locale 服务不可达时按浏览器语言探测，兜底中文
-  - 用户的选择持久化到 localStorage，刷新后依然有效
-- **宿主端文案双语化**：每次 API 请求携带 `?lang=` 参数，服务名校验、重名/占用、
-  导入汇总（如 `Recognized Codex configuration; Added github`）、重启提示、403/404
-  等约 30 条消息跟随所选语言；不带参数时默认中文，旧行为不变
-- 测试：新增 `lang=en` 英文响应与默认中文回归两个用例（总数 106 → 108）
+- **Bilingual UI (Chinese / English)**: a language switcher (Auto / Chinese /
+  English) added to the page header
+  - "Auto" follows the harness UI language; when the locale service is
+    unreachable it probes the browser language, falling back to Chinese
+  - The user's choice is persisted to localStorage and survives a refresh
+- **Bilingual host-side copy**: each API request carries a `?lang=` parameter,
+  and about 30 messages — server-name validation, duplicate/occupied names,
+  import summary (e.g. `Recognized Codex configuration; Added github`), restart
+  hints, 403/404 — follow the chosen language; without the parameter the default
+  is Chinese, so the old behaviour is unchanged
+- Tests: two new cases for English responses with `lang=en` and the
+  default-Chinese regression (106 → 108 tests in total)
 
 ## [0.3.1] - 2026-09-17
 
-首个公开发布版本。
+First public release.
 
 ### Added
 
-- **「MCP 管理」设置页**：在 DeepSeek Harness 设置界面侧边栏新增管理页面
-  - 列表：展示配置文件中的 MCP 服务器、部署内置服务器与 Computer Use / Browser Use
-    等内置能力
-  - 展开：查看服务器当前注册到模型的全部工具及描述
-  - 启用 / 停用：写入补丁层 `disabled` 覆盖，约 1 秒热生效，无需重启 dsh
-  - 编辑：**表单**与 **JSON** 双模式随时切换；JSON 模式打开即预填当前配置，
-    改服务名即为重命名（保留行 id 与启停覆盖）；一次粘贴多个服务器会被拒绝并列出名字
-  - 重启：就地销毁并重新初始化连接，用于连接中断后恢复
-  - 删除：从配置文件移除服务器及其全部覆盖行
-- **一键导入**：粘贴 14 种主流工具的 MCP 配置自动识别——Claude Code、Cursor、
-  Windsurf、Qoder、Cherry Studio、CodeBuddy、TRAE、ZCode、DeepSeek Harness、
-  VS Code（`servers`）、Codex（**TOML**）、OpenCode（`mcp` + command 数组）、
-  Continue（数组形式）、Pi；兼容 TOML、JSON 注释与尾逗号、`type:"sse"`、
-  `serverUrl`、`http_headers` 等差异，单条失败不影响整段粘贴
-- **侧边栏图标**：注册时即把导航行图标换成与外壳一致的链条图标
-  （MutationObserver 预标记 + 页面挂载兜底），无需先点进页面
-- **安全约定**：API 仅响应 loopback；写前整体校验、拒绝非法补丁文档；
-  注释与无关条目逐字节保留；凭据形值（`KEY|PASSWORD|SECRET|TOKEN`）读取即掩码；
-  部署内置行只读
-- **测试**：7 个套件共 106 项（`node:test`，零依赖），覆盖补丁层解析、14 格式导入、
-  JSON 编辑、宿主路由、bundle 加载、profile 组合与真实 profile 只读验证；
-  另附 e2e 导入、往返校验、图标预览等辅助脚本
+- **The "MCP" settings page**: a management page added to the sidebar of the
+  DeepSeek Harness settings UI
+  - List: shows the MCP servers from the config file, deployment built-in servers
+    and built-in capabilities such as Computer Use / Browser Use
+  - Expand: see every tool the server currently registers with the model, with
+    descriptions
+  - Enable / disable: writes a `disabled` override into the patch layer, takes
+    effect hot in about 1 s, no dsh restart needed
+  - Edit: **form** and **JSON** modes, switchable at any time; JSON mode opens
+    pre-filled with the current configuration, changing the server name renames
+    the row (keeping the row id and the enable/disable overrides); a paste
+    containing multiple servers is rejected with their names listed
+  - Restart: destroys and re-initialises the connection in place, for recovering
+    from a dropped connection
+  - Delete: removes the server and all of its override rows from the config file
+- **One-click import**: paste an MCP configuration from 14 mainstream tools and
+  it is recognised automatically — Claude Code, Cursor, Windsurf, Qoder, Cherry
+  Studio, CodeBuddy, TRAE, ZCode, DeepSeek Harness, VS Code (`servers`), Codex
+  (**TOML**), OpenCode (`mcp` + command array), Continue (array form) and Pi;
+  handles TOML, JSON comments and trailing commas, `type:"sse"`, `serverUrl`,
+  `http_headers` and other variations, and a single failing entry does not
+  affect the whole paste
+- **Sidebar icon**: the nav-row icon is swapped for the chain-link icon matching
+  the shell at registration time (MutationObserver pre-marking + page-mount
+  fallback), no need to open the page first
+- **Security conventions**: the API answers loopback only; the whole document is
+  validated before writing and invalid patch documents are refused; comments and
+  unrelated entries are preserved byte for byte; credential-shaped values
+  (`KEY|PASSWORD|SECRET|TOKEN`) are masked as soon as they are read;
+  deployment built-in rows are read-only
+- **Tests**: 7 suites, 106 cases in total (`node:test`, zero dependencies),
+  covering patch-layer parsing, 14-format import, JSON editing, host routes,
+  bundle loading, profile composition and read-only verification against the
+  real profile; plus helper scripts for e2e import, round-trip checks and icon
+  previews
 
 [0.5.2]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.5.0...v0.5.2
 [0.5.0]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.4.5...v0.5.0

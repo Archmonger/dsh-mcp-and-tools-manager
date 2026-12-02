@@ -1,9 +1,9 @@
-# 排除以 . 开头的目录（除 .gitignore 自身外）
+# Exclude directories starting with a dot (except .gitignore itself)
 /.*
 !/.gitignore
 !/.git/
 
-# 排除以 _ 开头的目录
+# Exclude directories starting with an underscore
 /_*/
 
 # dependencies
