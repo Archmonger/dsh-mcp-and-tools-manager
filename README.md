@@ -21,7 +21,7 @@ If this plugin stops working on a newer DSH release, please open an issue.
 
 ## UI tour
 
-**Settings → MCP**: the server list, connection state and enable/disable toggles.
+**Settings → MCP Servers**: the server list, connection state and enable/disable toggles.
 Each row's edit / restart / delete / project-binding actions are icon buttons whose
 labels appear on hover; the second line carries the connection state, the tool
 count and the project-binding state.
@@ -68,11 +68,11 @@ dsh plugin --profile web add <the cloned repository directory>
 ```
 
 Restart dsh (or wait for the profile hot-reload); the page appears under
-**Settings → MCP**.
+**Settings → MCP Servers**.
 
 ### Verify
 
-Open dsh web and go to **Settings → MCP** (the chain-link icon in the sidebar).
+Open dsh web and go to **Settings → MCP Servers** (the chain-link icon in the sidebar).
 If the page does not show up, check in this order:
 
 1. Switch to the latest Chrome/Edge — plugin bundles can fail to load on
@@ -107,7 +107,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
-| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save. Defaults set in Settings → MCP can be overridden per conversation (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save. Defaults set in Settings → MCP Servers can be overridden per conversation (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -353,7 +353,7 @@ tools each one currently exposes:
 
 ### Tool defaults
 
-Every tool row in **Settings → MCP** carries an **On by default / Off by default**
+Every tool row in **Settings → MCP Servers** carries an **On by default / Off by default**
 switch. Turning it off hides that tool from every conversation and refuses calls
 to it, without disabling its server. A conversation can opt back in from the
 **Modify Tools** tab, as described above. The settings switch writes

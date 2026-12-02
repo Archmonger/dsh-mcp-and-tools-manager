@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.7] - 2026-12-02
+
+### Changed
+
+- The settings tab is now labeled **MCP Servers** instead of **MCP**. Host
+  messages that point at the page use the same name.
+
 ## [0.6.6] - 2026-12-02
 
 ### Fixed
@@ -497,6 +504,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.7]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.3...v0.6.4

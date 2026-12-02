@@ -1591,7 +1591,7 @@ test('a default-off tool is denied until the conversation turns it back on', asy
     );
     assert.match(
       app.guards[0]({ name: 'mcp__dbx__query', agent: live }),
-      /Settings → MCP Manager/u,
+      /Settings → MCP Servers/u,
       'the denial points at the settings page',
     );
     assert.equal(app.guards[0]({ name: 'mcp__dbx__tables', agent: live }), undefined);

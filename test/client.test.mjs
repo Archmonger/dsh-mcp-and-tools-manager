@@ -253,7 +253,7 @@ test('apply() claims the settings section seat with an id of its own', () => {
   assert.equal(section.options.order, 35);
   assert.equal(typeof section.component, 'function', 'the registration must carry a component');
   assert.equal(typeof section.options.label, 'function');
-  assert.equal(section.options.label(), 'MCP', 'the nav label is the English one');
+  assert.equal(section.options.label(), 'MCP Servers', 'the nav label is the English one');
 });
 
 test("the nav glyph is registered into the shell's icon seat, keyed to the section id", () => {
@@ -314,7 +314,7 @@ test('the page label follows the active locale', () => {
   // The English label is reachable through the exported dictionary, which is
   // what the locale service and the label thunk both read.
   const section = registrations.find((entry) => entry.options?.name === 'settings.section');
-  assert.equal(section.options.label(), 'MCP');
+  assert.equal(section.options.label(), 'MCP Servers');
   assert.equal(exports.name, 'dsh-mcp-manager-plus');
 });
 
@@ -354,8 +354,8 @@ test('the dictionaries are registered for both shipped locales', () => {
   const dict = registrations.find((entry) => entry.dictionary !== undefined);
   assert.ok(dict, 'the bundle must register its dictionaries');
   assert.equal(dict.dictionary.ns, 'dsh-mcp-manager-plus');
-  assert.ok(dict.dictionary.dicts.zh.nav);
-  assert.ok(dict.dictionary.dicts.en.nav);
+  assert.equal(dict.dictionary.dicts.zh.nav, 'MCP Servers');
+  assert.equal(dict.dictionary.dicts.en.nav, 'MCP Servers');
   // The two locales must carry the same keys, or one language silently falls
   // back to the other's text mid-page.
   assert.deepEqual(
