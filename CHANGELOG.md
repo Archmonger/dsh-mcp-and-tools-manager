@@ -7,6 +7,17 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.1] - 2026-12-02
+
+### Fixed
+
+- The **Tools** button no longer paints a background fill on hover or while the
+  panel is open; it stays transparent and only shifts its text color.
+- Clicking **Tools** now reliably opens the panel. The panel is a native modal
+  dialog rendered in the browser's top layer, so the composer's overflow
+  clipping and the app's stacking contexts can no longer hide it. The
+  `react-dom` portal dependency is gone.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
@@ -416,6 +427,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.1]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.5.0...v0.5.2
 [0.5.0]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.4.5...v0.5.0
