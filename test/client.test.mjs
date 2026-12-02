@@ -804,3 +804,22 @@ test('the composer panel lets a conversation override a default-off tool', () =>
   );
   assert.match(code, /t\('ctxDefaultOff'\)/, 'the row must say why it started off');
 });
+
+test('the settings card rows keep their own padding', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(
+    code,
+    /\.mcpmp-row\{display:flex;align-items:center;gap:10px;padding:10px 12px/,
+    'the card row must keep symmetric padding around its controls',
+  );
+  assert.match(
+    code,
+    /\.mcpmp-panel \.mcpmp-row\{display:flex;align-items:flex-start;gap:7px;padding:4px 0/,
+    'the compact checkbox row must be scoped to the sidebar panel',
+  );
+  assert.doesNotMatch(
+    code,
+    /'\.mcpmp-row\{display:flex;align-items:flex-start/m,
+    'an unscoped compact row would override the settings cards',
+  );
+});

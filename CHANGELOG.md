@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.6] - 2026-12-02
+
+### Fixed
+
+- Settings card rows keep their symmetric padding again. The compact checkbox
+  row rule used by the sidebar tools panel was unscoped and overrode every
+  `.mcpmp-row`, leaving the settings rows top-aligned with no right padding.
+
 ## [0.6.5] - 2026-12-02
 
 ### Added
@@ -489,6 +497,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.6]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.2...v0.6.3
