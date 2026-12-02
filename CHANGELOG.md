@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.3] - 2026-12-02
+
+### Changed
+
+- The right-sidebar tab opened by the composer **Tools** button is now labeled
+  **Modify Tools**. The panel heading keeps the fuller "Tools for this
+  conversation" description.
+
 ## [0.6.2] - 2026-12-02
 
 ### Changed
@@ -444,6 +452,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.3]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.5.2...v0.6.0

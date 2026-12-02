@@ -325,7 +325,7 @@ test('the composer tool control opens the right-sidebar tools tab', () => {
   assert.equal(tabs[0].kind, 'mcp-tools');
   assert.equal(tabs[0].priority, 'extension');
   assert.equal(typeof tabs[0].title, 'function');
-  assert.equal(tabs[0].title(), 'Tools for this conversation');
+  assert.equal(tabs[0].title(), 'Modify Tools');
 
   const body = registrations.find(
     (entry) => entry.options?.name === 'sidebar.right.pane.tab',
