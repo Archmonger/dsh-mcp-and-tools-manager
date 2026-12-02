@@ -107,7 +107,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
-| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save. Defaults set in Settings → MCP can be overridden per conversation (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -345,8 +345,31 @@ tools each one currently exposes:
   they behave like the rest of the sidebar;
 - built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
   they can be disabled per tool, but not as a whole server;
+- a tool whose default is off starts switched off here too; turning it back on
+  records a per-conversation override, and turning it off again removes that
+  override;
 - changes are staged locally; click **Save** to apply them to the conversation.
   **Enable all** clears every switch in the draft, and Save is still required.
+
+### Tool defaults
+
+Every tool row in **Settings → MCP** carries an **On by default / Off by default**
+switch. Turning it off hides that tool from every conversation and refuses calls
+to it, without disabling its server. A conversation can opt back in from the
+**Modify Tools** tab, as described above. The settings switch writes
+immediately through `POST /mcp-manager-plus/tool-default`.
+
+Defaults live in this plugin's data directory:
+
+```
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/tool-defaults.json
+```
+
+(override with `DSH_MCP_MANAGER_TOOL_DEFAULTS`). The file lists the full tool
+names that are off by default; a damaged or missing file reads as "everything on
+by default". The per-conversation file keeps an `enabled` list of default-off
+tools that the conversation turned back on, so the two files never need to be
+rewritten together.
 
 The settings belong to one conversation. Another conversation keeps its own
 switches, and changing them never touches the MCP connection or the global
@@ -388,7 +411,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (162 assertions)
+node test/run.mjs          # all eight suites (168 assertions)
 ```
 
 | Suite | Coverage |
@@ -397,8 +420,8 @@ node test/run.mjs          # all eight suites (162 assertions)
 | `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
-| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions and per-conversation switches included |
-| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions, per-conversation switches and global tool defaults included |
+| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, the settings default switches and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
 

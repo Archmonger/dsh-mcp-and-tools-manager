@@ -766,3 +766,41 @@ test('a zero-tool row does not blame the connection once it is confirmed', () =>
   assert.match(code, /: t\('noTools'\)/, 'an unconfirmed connection keeps the hedged wording');
 });
 
+
+test('every settings tool row carries an on/off default switch', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(
+    code,
+    /\.mcpmp-tool\{display:grid;grid-template-columns:minmax\(140px,220px\) 1fr auto/,
+    'the tool row needs a third column for the switch',
+  );
+  assert.match(code, /t\('toolDefaultsHint'\)/, 'the tools block must explain what the switch does');
+  assert.match(
+    code,
+    /checked: tool\.defaultOff !== true/,
+    'the switch must reflect the default, not the live conversation',
+  );
+  assert.match(
+    code,
+    /props\.onToolDefault\(tool, tool\.defaultOff === true\)/,
+    'flipping the switch must write the opposite default',
+  );
+  assert.match(code, /api\('tool-default', \{ tool: tool\.fullName, enabled: enabled \}\)/);
+});
+
+test('the composer panel lets a conversation override a default-off tool', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(code, /function toolIsOff\(serverOff, globallyOff, tool\)/);
+  assert.match(
+    code,
+    /tool\.defaultOff === true && draftEnabled\.indexOf\(tool\.fullName\) === -1/,
+    'a default-off tool is off until this conversation opts in',
+  );
+  assert.match(code, /var \[draftEnabled, setDraftEnabled\] = useState\(\[\]\)/);
+  assert.match(
+    code,
+    /enabled: draftEnabled\.slice\(\)/,
+    'Save must send the conversation overrides in the same batch',
+  );
+  assert.match(code, /t\('ctxDefaultOff'\)/, 'the row must say why it started off');
+});

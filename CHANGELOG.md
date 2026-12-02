@@ -7,6 +7,28 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.5] - 2026-12-02
+
+### Added
+
+- Every tool row in **Settings → MCP** now has an **On by default / Off by
+  default** switch. A default-off tool is hidden from every conversation and
+  refused by the guard until a conversation opts back in.
+- `POST /mcp-manager-plus/tool-default` writes one tool's default immediately;
+  defaults are stored in `plugin-data/dsh-mcp-manager-plus/tool-defaults.json`
+  (override with `DSH_MCP_MANAGER_TOOL_DEFAULTS`).
+- A conversation can turn a default-off tool back on from the **Modify Tools**
+  tab. The per-conversation file gained an `enabled` list for those overrides;
+  an explicit `tools` entry still wins, and **Enable all** opts every default-off
+  tool in.
+
+### Changed
+
+- The conversation batch save accepts `disabled.enabled` alongside `servers`
+  and `tools`, validating every name before a single atomic write.
+- The inventory projection marks each tool with `defaultOff`, and the
+  per-conversation view carries the same flag so both surfaces agree.
+
 ## [0.6.4] - 2026-12-02
 
 ### Changed
@@ -467,6 +489,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.5]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.1...v0.6.2

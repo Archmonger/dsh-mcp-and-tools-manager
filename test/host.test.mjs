@@ -923,6 +923,11 @@ function conversationsPath(dir) {
   return join(dir, 'plugin-data', 'dsh-mcp-manager-plus', 'conversation-tools.json');
 }
 
+/** The global tool-default table's path inside a boot's temporary profile. */
+function toolDefaultsPath(dir) {
+  return join(dir, 'plugin-data', 'dsh-mcp-manager-plus', 'tool-defaults.json');
+}
+
 /**
  * A stand-in agent exposing only what enforcement reads: its session directory
  * and its scope's `tools.restrict`.
@@ -1230,7 +1235,7 @@ test('a conversation view lists slim servers and starts with nothing disabled', 
     const { status, body } = await app.request('GET', '/conversation?session=conv-1');
     assert.equal(status, 200, JSON.stringify(body));
     assert.equal(body.sessionId, 'conv-1');
-    assert.deepEqual(body.disabled, { servers: [], tools: [] });
+    assert.deepEqual(body.disabled, { servers: [], tools: [], enabled: [] });
     assert.equal(body.servers.length, 1);
     const server = body.servers[0];
     assert.equal(server.serverName, 'dbx');
@@ -1267,10 +1272,10 @@ test('disabling a server for one conversation persists and restricts only that c
       enabled: false,
     });
     assert.equal(status, 200, JSON.stringify(body));
-    assert.deepEqual(body.disabled, { servers: ['dbx'], tools: [] });
+    assert.deepEqual(body.disabled, { servers: ['dbx'], tools: [], enabled: [] });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')), {
       version: 1,
-      sessions: { 'conv-1': { servers: ['dbx'], tools: [] } },
+      sessions: { 'conv-1': { servers: ['dbx'], tools: [], enabled: [] } },
     });
     assert.equal(app.read(), SEED, 'the patch layer must stay byte-for-byte untouched');
 
@@ -1306,9 +1311,9 @@ test('disabling one tool leaves the server and its other tools available', async
       enabled: false,
     });
     assert.equal(status, 200, JSON.stringify(body));
-    assert.deepEqual(body.disabled, { servers: [], tools: ['mcp__dbx__query'] });
+    assert.deepEqual(body.disabled, { servers: [], tools: ['mcp__dbx__query'], enabled: [] });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {
-      'conv-1': { servers: [], tools: ['mcp__dbx__query'] },
+      'conv-1': { servers: [], tools: ['mcp__dbx__query'], enabled: [] },
     });
 
     const agent = fakeAgent(undefined, 'conv-1');
@@ -1336,9 +1341,13 @@ test('a staged selection is saved atomically and re-syncs running agents', async
       disabled: { servers: ['dbx'], tools: ['mcp__dbx__query'] },
     });
     assert.equal(status, 200, JSON.stringify(body));
-    assert.deepEqual(body.disabled, { servers: ['dbx'], tools: ['mcp__dbx__query'] });
+    assert.deepEqual(body.disabled, {
+      servers: ['dbx'],
+      tools: ['mcp__dbx__query'],
+      enabled: [],
+    });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {
-      'conv-1': { servers: ['dbx'], tools: ['mcp__dbx__query'] },
+      'conv-1': { servers: ['dbx'], tools: ['mcp__dbx__query'], enabled: [] },
     });
     assert.deepEqual(live.restrictions, [
       { deny: ['mcp__dbx__query', 'mcp__dbx__tables'] },
@@ -1350,7 +1359,7 @@ test('a staged selection is saved atomically and re-syncs running agents', async
       disabled: { servers: [], tools: [] },
     });
     assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
-    assert.deepEqual(cleared.body.disabled, { servers: [], tools: [] });
+    assert.deepEqual(cleared.body.disabled, { servers: [], tools: [], enabled: [] });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {});
   } finally {
     app.dispose();
@@ -1398,7 +1407,7 @@ test('enabling all clears the conversation entry and restores every tool', async
       reset: true,
     });
     assert.equal(status, 200, JSON.stringify(body));
-    assert.deepEqual(body.disabled, { servers: [], tools: [] });
+    assert.deepEqual(body.disabled, { servers: [], tools: [], enabled: [] });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {});
     assert.equal(
       app.guards[0]({ name: 'mcp__dbx__query', agent: fakeAgent(undefined, 'conv-1') }),
@@ -1429,7 +1438,11 @@ test('a built-in provider can only be disabled per tool, never as a server', asy
       enabled: false,
     });
     assert.equal(tool.status, 200, JSON.stringify(tool.body));
-    assert.deepEqual(tool.body.disabled, { servers: [], tools: ['computer_use_screenshot'] });
+    assert.deepEqual(tool.body.disabled, {
+      servers: [],
+      tools: ['computer_use_screenshot'],
+      enabled: [],
+    });
     assert.match(
       app.guards[0]({
         name: 'computer_use_screenshot',
@@ -1485,7 +1498,7 @@ test('a damaged conversation file reads as "nothing disabled" instead of breakin
     writeFileSync(conversationsPath(app.dir), '{ not json');
     const { status, body } = await app.request('GET', '/conversation?session=conv-1');
     assert.equal(status, 200);
-    assert.deepEqual(body.disabled, { servers: [], tools: [] });
+    assert.deepEqual(body.disabled, { servers: [], tools: [], enabled: [] });
     assert.equal(
       app.guards[0]({ name: 'mcp__dbx__query', agent: fakeAgent(undefined, 'conv-1') }),
       undefined,
@@ -1511,7 +1524,174 @@ test('a hand-written shorthand conversation map is normalized on read', async ()
     );
     const { status, body } = await app.request('GET', '/conversation?session=conv-2');
     assert.equal(status, 200);
-    assert.deepEqual(body.disabled, { servers: ['dbx'], tools: ['mcp__dbx__query'] });
+    assert.deepEqual(body.disabled, {
+      servers: ['dbx'],
+      tools: ['mcp__dbx__query'],
+      enabled: [],
+    });
+  } finally {
+    app.dispose();
+  }
+});
+
+// ── global tool defaults ────────────────────────────────────────────────────
+//
+// A default belongs to the tool, not to a conversation: it applies everywhere
+// until a conversation explicitly turns that tool back on.
+
+test('a tool default is persisted and shown in the settings inventory', async () => {
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+  });
+  try {
+    const { status, body } = await app.request('POST', '/tool-default', {
+      tool: 'mcp__dbx__query',
+      enabled: false,
+    });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.equal(body.enabled, false);
+    assert.deepEqual(JSON.parse(readFileSync(toolDefaultsPath(app.dir), 'utf8')), {
+      version: 1,
+      tools: ['mcp__dbx__query'],
+    });
+
+    const server = body.state.servers.find((row) => row.serverName === 'dbx');
+    assert.equal(
+      server.live.tools.find((tool) => tool.fullName === 'mcp__dbx__query').defaultOff,
+      true,
+    );
+    assert.equal(
+      server.live.tools.find((tool) => tool.fullName === 'mcp__dbx__tables').defaultOff,
+      false,
+    );
+
+    const view = await app.request('GET', '/conversation?session=conv-1');
+    assert.equal(
+      view.body.servers[0].tools.find((tool) => tool.fullName === 'mcp__dbx__query').defaultOff,
+      true,
+    );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a default-off tool is denied until the conversation turns it back on', async () => {
+  const live = fakeAgent(undefined, 'conv-1');
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    await app.emit('agent/created', { agent: live, source: 'startup' });
+    assert.deepEqual(live.restrictions, [{ deny: ['mcp__dbx__query'] }]);
+    assert.match(
+      app.guards[0]({ name: 'mcp__dbx__query', agent: live }),
+      /off by default/i,
+    );
+    assert.match(
+      app.guards[0]({ name: 'mcp__dbx__query', agent: live }),
+      /Settings → MCP Manager/u,
+      'the denial points at the settings page',
+    );
+    assert.equal(app.guards[0]({ name: 'mcp__dbx__tables', agent: live }), undefined);
+    assert.match(
+      app.guards[0]({ name: 'mcp__dbx__query' }),
+      /off by default/i,
+      'a caller without a session still sees the default',
+    );
+
+    const enabled = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      tool: 'mcp__dbx__query',
+      enabled: true,
+    });
+    assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+    assert.deepEqual(enabled.body.disabled, {
+      servers: [],
+      tools: [],
+      enabled: ['mcp__dbx__query'],
+    });
+    assert.equal(app.guards[0]({ name: 'mcp__dbx__query', agent: live }), undefined);
+
+    // Another conversation is still governed by the default.
+    const other = fakeAgent(undefined, 'conv-2');
+    await app.emit('agent/created', { agent: other, source: 'startup' });
+    assert.deepEqual(other.restrictions, [{ deny: ['mcp__dbx__query'] }]);
+
+    // Turning it off again is an explicit conversation switch, not the default.
+    await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      tool: 'mcp__dbx__query',
+      enabled: false,
+    });
+    assert.match(
+      app.guards[0]({ name: 'mcp__dbx__query', agent: live }),
+      /disabled for this conversation/i,
+    );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('tool-default validation rejects an unknown tool and a non-boolean flag', async () => {
+  const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
+  try {
+    const unknown = await app.request('POST', '/tool-default', {
+      tool: 'mcp__dbx__nope',
+      enabled: false,
+    });
+    assert.equal(unknown.status, 400);
+    assert.match(unknown.body.error, /mcp__dbx__nope/u);
+
+    const badFlag = await app.request('POST', '/tool-default', {
+      tool: 'mcp__dbx__query',
+      enabled: 'no',
+    });
+    assert.equal(badFlag.status, 400);
+    assert.match(badFlag.body.error, /Specify a tool and an enabled flag/i);
+    assert.equal(existsSync(toolDefaultsPath(app.dir)), false);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a staged save keeps only overrides for tools that are off by default', async () => {
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+  });
+  try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    const saved = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: {
+        servers: [],
+        tools: [],
+        enabled: ['mcp__dbx__query', 'mcp__dbx__tables'],
+      },
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.deepEqual(saved.body.disabled, {
+      servers: [],
+      tools: [],
+      enabled: ['mcp__dbx__query'],
+    });
+    assert.deepEqual(
+      JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions['conv-1'].enabled,
+      ['mcp__dbx__query'],
+    );
+
+    const unknown = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: [], tools: [], enabled: ['mcp__dbx__nope'] },
+    });
+    assert.equal(unknown.status, 400);
+    assert.match(unknown.body.error, /mcp__dbx__nope/u);
+    assert.deepEqual(
+      JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions['conv-1'].enabled,
+      ['mcp__dbx__query'],
+      'a rejected batch must not overwrite the previous selection',
+    );
   } finally {
     app.dispose();
   }
