@@ -19,35 +19,25 @@ Why this plugin exists:
 
 If this plugin stops working on a newer DSH release, please open an issue.
 
-## Screenshots
+## UI tour
 
 **Settings → MCP**: the server list, connection state and enable/disable toggles.
 Each row's edit / restart / delete / project-binding actions are icon buttons whose
 labels appear on hover; the second line carries the connection state, the tool
 count and the project-binding state.
 
-![MCP manager main page](screenshot1.jpg)
-
 **Expand a server**: every tool the server currently registers with the model,
 with descriptions. An expanded row also opens with a project-binding summary
 listing the directories it is restricted to.
 
-![Expanded tool list](screenshot5.jpg)
-
 **Add**: paste an MCP configuration from any tool — the format is detected
 automatically (Codex's TOML and JSON-with-comments included).
-
-![Paste-to-import dialog](screenshot2.jpg)
 
 **Edit · form mode**: edit field by field; switch to JSON mode at any time from
 the dialog header.
 
-![Form-mode editor](screenshot3.jpg)
-
 **Edit · JSON mode**: opens pre-filled with the server's current configuration;
 paste a whole replacement block, and renaming is just changing the name.
-
-![JSON-mode editor](screenshot4.jpg)
 
 ## Installation
 
