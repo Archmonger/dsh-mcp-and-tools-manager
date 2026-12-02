@@ -1,11 +1,38 @@
 # Changelog
 
 All notable changes to this plugin are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/), and version numbers
-follow [Semantic Versioning](https://semver.org/lang/zh-CN/).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
+follow [Semantic Versioning](https://semver.org/lang/en/).
 
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
+
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- **Per-conversation tool switches**: the **Tools** button at the left of the
+  chat input opens a panel for the current conversation.
+  - An MCP server can be switched off as a whole, hiding every tool it currently
+    exposes; individual tools can be switched off from an expanded server row.
+  - Built-in providers (Computer Use, Browser Use) are listed with a
+    **Built-in** tag and can be disabled per tool, never as a server.
+  - **Enable all** clears the conversation's switches.
+  - Other conversations keep their own settings; the MCP connection, the global
+    configuration and the patch layer are untouched.
+  - Disabled tools are removed from that session's tool list and a call that
+    still arrives is refused with a message naming the composer control.
+  - State is stored in
+    `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/conversation-tools.json`
+    (override with `DSH_MCP_MANAGER_CONVERSATIONS`); a damaged or missing file
+    reads as "nothing disabled".
+  - New host routes `GET /mcp-manager-plus/conversation?session=<id>` and
+    `POST /mcp-manager-plus/conversation`; the browser half registers a compact
+    control in the `conversation.input.left` composer seat and portals the panel
+    to the document body.
+  - New tests cover storage normalization, server and tool toggles, the guard
+    denial, reset, validation, damaged files and the composer registration
+    (151 → 160 tests).
 
 ## [0.5.2] - 2026-11-21
 
@@ -389,6 +416,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.0]: https://github.com/Archmonger/dsh-mcp-manager-plus/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.5.0...v0.5.2
 [0.5.0]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.4.5...v0.5.0
 [0.4.5]: https://github.com/appthin/dsh-mcp-manager-plus/compare/v0.4.4...v0.4.5

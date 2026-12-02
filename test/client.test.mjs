@@ -162,7 +162,7 @@ function loadClientBundle(options = {}) {
   const slotsStub = {
     inject(key, callback) {
       assert.ok(
-        ['settings.section', 'settings.section.icon'].includes(key),
+        ['settings.section', 'settings.section.icon', 'conversation.input.left'].includes(key),
         `unexpected slot dependency "${key}"`,
       );
       // An older shell never declares the icon seat, so its injection parks
@@ -292,6 +292,20 @@ test('the page label follows the active locale', () => {
   const section = registrations.find((entry) => entry.options?.name === 'settings.section');
   assert.equal(section.options.label(), 'MCP');
   assert.equal(exports.name, 'dsh-mcp-manager-plus');
+});
+
+test('the composer tool control registers into the conversation input seat', () => {
+  const { registrations } = loadClientBundle();
+  const composer = registrations.find(
+    (entry) => entry.options?.name === 'conversation.input.left',
+  );
+  assert.ok(composer, 'the tools control must register into conversation.input.left');
+  assert.equal(composer.options.id, 'mcp-tools', 'list slots require an id of their own');
+  assert.equal(composer.options.locale, 'dsh-mcp-manager-plus');
+  assert.equal(typeof composer.component, 'function');
+  // The seat is session-scoped, so the conversation id arrives through the
+  // inject face rather than through owner props.
+  assert.deepEqual(composer.options.inject('conv-1'), { sessionId: 'conv-1' });
 });
 
 test('the dictionaries are registered for both shipped locales', () => {

@@ -107,6 +107,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -331,6 +332,37 @@ Deliberate limits, so you know what you are getting:
   patch layer; renaming the server (a new serverName) is a different server and
   must be bound again.
 
+## Per-conversation tools
+
+The **Tools** button at the left of the chat input opens a panel for the current
+conversation. It lists every MCP server in the workspace and the tools each one
+currently exposes:
+
+- switching a **server** off hides all of its tools from that conversation and
+  refuses calls to them;
+- expanding a server and switching an **individual tool** off hides only that
+  tool;
+- built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
+  they can be disabled per tool, but not as a whole server;
+- **Enable all** clears every switch for the conversation.
+
+The settings belong to one conversation. Another conversation keeps its own
+switches, and changing them never touches the MCP connection or the global
+configuration. Disabled tools are filtered out of that session's tool list and
+a call that still arrives is refused with a message naming the conversation
+switch.
+
+State lives beside the binding table, in this plugin's own data directory:
+
+```
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/conversation-tools.json
+```
+
+(override with the `DSH_MCP_MANAGER_CONVERSATIONS` environment variable). A
+damaged or missing file reads as "nothing disabled". The key is the session id,
+so a subagent session has its own switches rather than inheriting the parent
+conversation's.
+
 ## Security model
 
 - **Loopback only.** The API lives on the same loopback web server; non-loopback
@@ -354,7 +386,7 @@ Deliberate limits, so you know what you are getting:
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (149 assertions)
+node test/run.mjs          # all eight suites (160 assertions)
 ```
 
 | Suite | Coverage |
@@ -363,8 +395,8 @@ node test/run.mjs          # all eight suites (149 assertions)
 | `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
-| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials and per-session tool restrictions included |
-| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions and per-conversation switches included |
+| `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page and the composer tools control; the mode switch, the icon buttons' three label carriers, and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
 
