@@ -22,13 +22,13 @@ If this plugin stops working on a newer DSH release, please open an issue.
 ## UI tour
 
 **Settings → MCP and Tools**: the server list, connection state and enable/disable toggles.
-Each row's edit / restart / delete / project-binding actions are icon buttons whose
+Each row's edit / restart / delete / project-default actions are icon buttons whose
 labels appear on hover; the second line carries the connection state, the tool
-count and the project-binding state.
+count and the project-default state.
 
 **Expand a server**: every tool the server currently registers with the model,
-with descriptions. An expanded row also opens with a project-binding summary
-listing the directories it is restricted to.
+with descriptions. An expanded row also opens with a project-default summary
+listing the directories where its tools are enabled by default.
 
 **Add**: paste an MCP configuration from any tool — the format is detected
 automatically (Codex's TOML and JSON-with-comments included).
@@ -104,9 +104,9 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Edit | Two switchable modes: **form** (field by field) or **JSON** (one large textarea), see below |
 | Restart | Destroys and re-initializes the server's connection in place (config unchanged); for recovering from dropped connections |
 | Delete | Removes the server and all of its override rows from the config file |
-| Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
+| Icon actions | Each row's edit / restart / delete / project-default actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
-| Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
+| Project defaults | Enable every tool from a server by default for sessions in selected project directories (globs supported). Other projects keep the normal defaults. Takes effect on save, without touching the MCP connection (see below) |
 | Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP and Tools can be overridden per conversation (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
@@ -129,7 +129,7 @@ bottom:
 - the second line carries the **connection state** (Connected / Connecting /
   Reconnecting / Pending / Failed / Disconnected / Missing credentials / May be
   disconnected / Unloading / Disabled), the **tool count**, and the
-  **project-binding state** (`All projects`, or `Bound to N project(s)`). A bound
+  **project-default state** (`All projects`, or `Default-on in N project(s)`). A bound
   row paints that chip's **text** green, and hovering it lists the bound
   directories;
 - the badge reports the **MCP handshake**, not "the plugin entry mounted". A
@@ -157,7 +157,7 @@ bottom:
 | Pencil | Edit | Opens the edit dialog (form / JSON modes); only on rows from the config file |
 | Circular arrow | Restart | Reconnects in place, configuration unchanged; shown only while the server is mounted |
 | Bin (red) | Delete | Removes the row and its override rows from the config file; only on rows from the config file |
-| Locked folder | Project binding | Opens the binding dialog; its outline turns green once bound. Shown whenever the row has a serverName |
+| Folder with a lock | Project defaults | Opens the project-defaults dialog; its outline turns green once paths are set. Shown whenever the row has a serverName |
 
 The buttons are icons only, with their names in a hover tooltip. So that a mouse
 is not required, the name is carried in three places: `aria-label` (the
@@ -166,9 +166,9 @@ ignores CSS), and `data-tip` (the tooltip the stylesheet paints immediately —
 the native `title` waits about a second).
 
 Deployment-provided and built-in rows cannot be edited or deleted, so they carry
-only restart and project-binding, plus a source tag at the end of the second line
+only restart and project-defaults, plus a source tag at the end of the second line
 (`Deployment` / `Built-in`). **Servers you added yourself no longer show a
-"Config file" style tag** — that slot now holds the more useful binding state.
+"Config file" style tag** — that slot now holds the more useful project-default state.
 
 ## The two edit modes
 
@@ -270,40 +270,52 @@ the plugin tree within about a second of each save, so config changes are both
 tree; it only writes the file, then the browser briefly polls to observe the
 converged state.
 
-## Project binding
+## Project defaults
 
-MCP servers are globally available to the whole DSH instance by default. If you
-want a server to exist in **one project only**, click the **locked-folder icon**
-at the right of its row (its tooltip reads "Project binding") and list one
-absolute project directory per line:
+MCP servers are globally available to the whole DSH instance by default. A
+project binding does **not** hide a server. Instead, it lists the project
+directories where every tool from that server is **ON by default** — including
+tools you marked **Off by default** in Settings → MCP and Tools. Sessions in
+other projects keep the normal defaults.
+
+Click the folder-with-a-lock icon at the right of a row (its tooltip reads
+"Project defaults") and list one absolute directory or glob per line:
 
 ```
 D:\work\my-project
-~/work/another-project
+~/work/*
+/srv/**/projects
 ```
 
 Once saved:
 
-- Only sessions whose **working directory is one of those directories (or inside
-  one)** can see and call its tools;
-- In every other project its tools **do not appear in the tool list at all**
-  (they are filtered per session), and even if a model insists on a name, the
-  call is refused before execution with a message naming the bound directories;
+- Sessions whose **working directory matches one of those directories (or lives
+  inside one)** see every tool from that server enabled by default. Explicit
+  per-conversation switches still win: a server or tool turned off in the
+  conversation's **Modify Tools** tab stays off.
+- Sessions in **other projects** keep the normal defaults. Tools marked **Off by
+  default** stay off unless the conversation turns them on, and tools that are
+  on by default stay on.
 - Sessions that are already open are re-evaluated immediately — no dsh restart,
   and the MCP connection itself is never touched;
 - An existing binding can be changed at any time by clicking that icon again; the
   dialog opens pre-filled with its current paths;
-- Clearing every path **removes the binding**, returning the server to
-  "available everywhere".
+- Clearing every path **removes the binding**, returning the server to the
+  normal defaults everywhere.
 
 Matching rules (`pathKey` / `isWithin` in `lib/index.js`):
 
 - Only **absolute paths** are accepted; `~` expands to the current user's home
   directory. A relative path is refused with a reason;
+- Wildcards are supported: `*` matches within one path segment, `**` matches any
+  number of segments, and `?` matches one character. For example
+  `/home/*/projects` covers every user's `projects` directory, and
+  `/srv/**/projects` covers nested layouts;
 - On Windows matching is case-insensitive, `/` and `\` are equivalent, and a
   trailing separator is optional;
 - The test is "is it this directory, or below it", so binding `E:\work\alpha`
-  does **not** let the name-prefix sibling `E:\work\alphabeta` through.
+  does **not** let the name-prefix sibling `E:\work\alphabeta` through. A glob
+  such as `E:\work\*` does cover both.
 
 Bindings live in **this plugin's own file**, not in the patch layer:
 
@@ -319,15 +331,15 @@ running process.
 
 Deliberate limits, so you know what you are getting:
 
-- **It is not a sandbox.** What it restricts is *which tools a model can see and
-  call*. The MCP server process and its connection still exist (the config row
-  remains global); only this session's visibility of, and access to, its tools
-  is constrained.
-- **When the working directory cannot be determined, nothing is blocked**
-  (fail-open): better to miss a block than to lock a user out of their own
-  project.
+- **It is not a sandbox.** A binding only changes the *default* state of a
+  server's tools for matching sessions. The MCP server process and its
+  connection still exist (the config row remains global); explicit conversation
+  switches and the settings defaults still apply everywhere else.
+- **When the working directory cannot be determined, no default-on override
+  is applied** (fail-open): the session keeps the normal defaults rather than
+  being locked out of its own tools.
 - **A damaged or missing `bindings.json` reads as "no bindings"**, i.e. back to
-  globally available — one bad edit cannot make a server unusable everywhere.
+  the normal defaults everywhere — one bad edit cannot make a server unusable.
 - A binding is keyed by **serverName**, independent of the row's `id` in the
   patch layer; renaming the server (a new serverName) is a different server and
   must be bound again.
@@ -416,15 +428,15 @@ conversation's.
   browser echoes them back; real secrets never appear on the page.
 - **Bundle-provided servers are read-only.** Rows contributed by the bundle
   layer can be enabled/disabled but not edited or deleted.
-- **Project bindings only ever hold local data.** The binding table is served by
-  the same loopback API, accepts absolute paths only, and is re-parsed before
-  writing; it never enters the patch layer, so editing a binding cannot affect
-  how the plugin tree is composed.
+- **Project defaults only ever hold local data.** The binding table is served
+  by the same loopback API, accepts absolute paths and globs only, and is
+  re-parsed before writing; it never enters the patch layer, so editing a
+  binding cannot affect how the plugin tree is composed.
 
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (173 assertions)
+node test/run.mjs          # all eight suites (175 assertions)
 ```
 
 | Suite | Coverage |
@@ -433,7 +445,7 @@ node test/run.mjs          # all eight suites (173 assertions)
 | `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
-| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions, per-conversation switches, the synthetic harness row and global tool defaults included |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-default overrides, per-session tool restrictions, per-conversation switches, the synthetic harness row and global tool defaults included |
 | `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, the settings default switches and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
@@ -452,7 +464,7 @@ layer in `lib/yaml.js` included).
 
 | File | Purpose |
 | --- | --- |
-| `lib/index.js` | host side: HTTP API, inventory projection, write operations, and project-binding storage plus enforcement |
+| `lib/index.js` | host side: HTTP API, inventory projection, write operations, and project-default storage plus enforcement |
 | `lib/import.js` | import parsing: each tool's config format → this plugin's server shape |
 | `lib/patch.js` | patch-layer read/write: segmentation, parsing, validation, generation |
 | `lib/yaml.js` | `js-yaml` compatibility: capability probing, skipping an incompatible copy, and a degraded parser when no copy can carry the custom type |

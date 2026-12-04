@@ -1042,30 +1042,51 @@ test('binding an unknown server name is refused', async () => {
   }
 });
 
-test('the binding guard denies a bound tool from a session outside its projects', async () => {
+test('project defaults never hide a bound server outside its projects', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }] });
   try {
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
-    assert.equal(app.guards.length, 1, 'exactly one guard enforces every binding');
+    assert.equal(app.guards.length, 1, 'exactly one guard enforces every conversation rule');
     const guard = app.guards[0];
 
-    const denied = guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') });
-    assert.match(denied, /Project binding/u);
-    assert.match(denied, /E:\\work\\alpha/u, 'the denial names the bound project');
-
-    assert.equal(
-      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
-      undefined,
-      'the bound project itself is allowed',
-    );
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') }), undefined);
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }), undefined);
     assert.equal(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\Work\\Alpha\\nested') }),
       undefined,
       'a subdirectory is allowed, and path comparison is case-insensitive on Windows',
     );
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alphabeta') }), undefined);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a default-off tool is turned on inside a bound project and stays off outside', async () => {
+  const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }] });
+  try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
+    const guard = app.guards[0];
+
+    assert.match(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') }),
+      /off by default/i,
+      'a session outside the project keeps the OFF-by-default rule',
+    );
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
+      undefined,
+      'a session in the project gets every tool from the server by default',
+    );
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha\\sub') }),
+      undefined,
+      'a session inside a subdirectory is covered too',
+    );
     assert.match(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alphabeta') }),
-      /Project binding/u,
+      /off by default/i,
       'a sibling that merely shares a name prefix must not be treated as inside',
     );
   } finally {
@@ -1073,7 +1094,31 @@ test('the binding guard denies a bound tool from a session outside its projects'
   }
 });
 
-test('the binding guard leaves unbound servers and non-MCP tools alone', async () => {
+test('project paths support * and ** wildcards', async () => {
+  const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
+  try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    const bound = await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: ['/home/*/projects', '/srv/**/projects', '/opt/?/projects'],
+    });
+    assert.equal(bound.status, 200, JSON.stringify(bound.body));
+    assert.deepEqual(bound.body.paths, ['/home/*/projects', '/srv/**/projects', '/opt/?/projects']);
+    const guard = app.guards[0];
+
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/home/mark/projects/demo') }), undefined);
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/home/mark/projects') }), undefined);
+    assert.match(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/home/mark/work') }), /off by default/i);
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/srv/team/src/projects/demo') }), undefined);
+    assert.match(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/srv/team/src/other') }), /off by default/i);
+    assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/opt/x/projects') }), undefined);
+    assert.match(guard({ name: 'mcp__dbx__query', agent: fakeAgent('/opt/xy/projects') }), /off by default/i);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('project defaults leave unbound servers and non-MCP tools alone', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
   try {
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
@@ -1093,7 +1138,7 @@ test('the binding guard leaves unbound servers and non-MCP tools alone', async (
   }
 });
 
-test('a server with several underscores in its name is denied by its full namespace', async () => {
+test('a server with several underscores in its name is matched by its full namespace', async () => {
   const seed = `- insert:
     - id: mcp-my_server
       name: '@deepseek-ai/dsh-mcp-client'
@@ -1104,31 +1149,41 @@ test('a server with several underscores in its name is denied by its full namesp
 `;
   const app = await boot(seed, { tools: [{ name: 'mcp__my_server__do_it' }] });
   try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__my_server__do_it', enabled: false });
     await app.request('POST', '/bind', { serverName: 'my_server', paths: ['E:\\work\\alpha'] });
-    const denied = app.guards[0]({ name: 'mcp__my_server__do_it', agent: fakeAgent('E:\\work\\beta') });
-    assert.match(denied, /my_server/u, 'the namespace splits at the LAST "__", not the first');
+    const guard = app.guards[0];
+    assert.equal(
+      guard({ name: 'mcp__my_server__do_it', agent: fakeAgent('E:\\work\\alpha') }),
+      undefined,
+      'the namespace splits at the LAST "__", not the first',
+    );
+    assert.match(
+      guard({ name: 'mcp__my_server__do_it', agent: fakeAgent('E:\\work\\beta') }),
+      /off by default/i,
+    );
   } finally {
     app.dispose();
   }
 });
 
-test('an agent outside the project has the bound tools restricted in its own scope', async () => {
+test('a matching project suppresses OFF-by-default tools in the agent scope', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }] });
   try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
     assert.equal(app.listeners.get('agent/created').length, 1);
     assert.equal(app.listeners.get('agent/pre-step').length, 1);
 
     const outside = fakeAgent('E:\\work\\beta');
     await app.emit('agent/created', { agent: outside, source: 'startup' });
-    assert.deepEqual(outside.restrictions, [{ deny: ['mcp__dbx__query', 'mcp__dbx__tables'] }]);
+    assert.deepEqual(outside.restrictions, [{ deny: ['mcp__dbx__query'] }]);
 
     await app.emit('agent/pre-step', { agent: outside, next: () => Promise.resolve() });
     assert.equal(outside.restrictions.length, 1, 'an unchanged binding must not re-restrict every step');
 
     const inside = fakeAgent('E:\\work\\alpha\\sub');
     await app.emit('agent/created', { agent: inside, source: 'startup' });
-    assert.deepEqual(inside.restrictions, [], 'a session inside the project keeps the tools');
+    assert.deepEqual(inside.restrictions, [], 'a session inside the project keeps the default-off tool');
   } finally {
     app.dispose();
   }
@@ -1152,12 +1207,13 @@ test('editing a binding re-syncs the agents that are already running', async () 
     services: { agents: { list: () => [live] } },
   });
   try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
     assert.deepEqual(live.restrictions, [{ deny: ['mcp__dbx__query'] }]);
     assert.deepEqual(live.lifted, []);
 
-    // The live session moved to the bound project: the old restriction is
-    // withdrawn rather than a second one stacked on top of it.
+    // The live session now falls inside a bound project: the default-off
+    // restriction is withdrawn rather than a second one stacked on top of it.
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\beta'] });
     assert.deepEqual(live.restrictions, [{ deny: ['mcp__dbx__query'] }], 'no new restriction is needed');
     assert.deepEqual(live.lifted, [{ deny: ['mcp__dbx__query'] }], 'the old restriction is withdrawn');
@@ -1206,8 +1262,8 @@ test('an agent whose directory cannot be determined is left alone, like the guar
 test('every declared effect unwinds, including the binding guard and listeners', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
   try {
-    assert.ok(app.log.includes('dsh-mcp-manager-plus: project binding guard'));
-    assert.ok(app.log.includes('dsh-mcp-manager-plus: project binding scope'));
+    assert.ok(app.log.includes('dsh-mcp-manager-plus: conversation tools guard'));
+    assert.ok(app.log.includes('dsh-mcp-manager-plus: conversation tools scope'));
     app.dispose();
     assert.equal(app.guards.length, 0, 'the guard must be withdrawn on unload');
     assert.equal((app.listeners.get('agent/created') ?? []).length, 0);
