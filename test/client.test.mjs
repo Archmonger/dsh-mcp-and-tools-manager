@@ -814,7 +814,7 @@ test('the settings card rows keep their own padding', () => {
   );
   assert.match(
     code,
-    /\.mcpmp-panel \.mcpmp-row\{display:flex;align-items:flex-start;gap:7px;padding:4px 0/,
+    /\.mcpmp-panel \.mcpmp-row\{display:flex;align-items:flex-start;gap:7px;padding:4px 0;min-height:0/,
     'the compact checkbox row must be scoped to the sidebar panel',
   );
   assert.doesNotMatch(
@@ -848,6 +848,11 @@ test('the sidebar server row uses a Toggle All button instead of a checkbox', ()
     code,
     /\.mcpmp-panel \.mcpmp-server-toggle\{justify-content:flex-end;padding:0\}/,
     'the button must sit at the right edge with no bottom margin',
+  );
+  assert.match(
+    code,
+    /\.mcpmp-panel \.mcpmp-row\{[^}]*min-height:0/,
+    'the compact row must clear the card row min-height that created the gap',
   );
   assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
   assert.doesNotMatch(

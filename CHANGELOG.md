@@ -504,6 +504,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.10]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.9...v0.6.10
 [0.6.9]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.6...v0.6.7
