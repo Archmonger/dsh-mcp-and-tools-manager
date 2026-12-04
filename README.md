@@ -342,8 +342,8 @@ tools that come from neither an MCP server nor a built-in provider:
 - the toolbar above the list shows the conversation-wide ratio of enabled to
   total tools (for example `70 of 102 tools`), plus **Unsaved changes** while a
   draft is pending;
-- the server header shows how many of its tools are **enabled** in this
-  conversation (for example `15 enabled`) and carries a **Toggle All** button
+- the server header shows the enabled-to-total ratio for its tools in this
+  conversation (for example `15 of 25 tools`) and carries a **Toggle All** button
   that turns every tool in that server on or off for this conversation; turning
   them all off leaves the server mounted but exposes no tools to this
   conversation, and clicking the button again turns them all back on;

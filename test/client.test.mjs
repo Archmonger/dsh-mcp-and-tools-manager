@@ -356,6 +356,10 @@ test('the dictionaries are registered for both shipped locales', () => {
   assert.equal(dict.dictionary.ns, 'dsh-mcp-manager-plus');
   assert.equal(dict.dictionary.dicts.zh.nav, 'MCP and Tools');
   assert.equal(dict.dictionary.dicts.en.nav, 'MCP and Tools');
+  assert.equal(
+    dict.dictionary.dicts.en.description,
+    'Manage the MCP servers and tools you have installed — enable, configure, or add new tool capabilities.',
+  );
   // The two locales must carry the same keys, or one language silently falls
   // back to the other's text mid-page.
   assert.deepEqual(
@@ -840,10 +844,14 @@ test('each settings card offers a Toggle All button for its tools', () => {
   );
 });
 
-test('the sidebar server summary shows enabled tools and a Toggle All button', () => {
+test('the sidebar server summary shows a tool ratio and a Toggle All button', () => {
   const code = stripComments(readFileSync(bundlePath, 'utf8'));
   assert.match(code, /enabledToolCount\(serverOff, globallyOff, tools\)/, 'the summary must count enabled tools');
-  assert.match(code, /t\('ctxEnabled', \{ n: enabled \}\)/, 'the summary must show the enabled count');
+  assert.match(
+    code,
+    /t\('ctxRatio', \{ enabled: enabled, total: tools\.length \}\)/,
+    'the summary must show the enabled-of-total ratio',
+  );
   assert.doesNotMatch(code, /toolCountLabel\(tools\.length\)/, 'the total tool count must be gone');
   assert.match(
     code,
