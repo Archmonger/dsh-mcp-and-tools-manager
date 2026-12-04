@@ -338,9 +338,10 @@ The **Tools** button at the left of the chat input opens the **Modify Tools**
 tab in the right sidebar. It lists every MCP server in the workspace and the
 tools each one currently exposes:
 
-- the **Toggle All** button on a server row turns the whole server off for that
-  conversation, hiding all of its tools and refusing calls to them; clicking it
-  again turns the server back on;
+- the server header shows how many of its tools are **enabled** in this
+  conversation (for example `15 enabled`) and carries a **Toggle All** button
+  that turns the whole server off for that conversation, hiding all of its tools
+  and refusing calls to them; clicking it again turns the server back on;
 - expanding a server and switching an **individual tool** off hides only that
   tool; the tool rows are native disclosure rows with checkbox controls, so they
   behave like the rest of the sidebar;

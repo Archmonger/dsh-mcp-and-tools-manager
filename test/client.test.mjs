@@ -840,20 +840,25 @@ test('each settings card offers a Toggle All button for its tools', () => {
   );
 });
 
-test('the sidebar server row uses a Toggle All button instead of a checkbox', () => {
+test('the sidebar server summary shows enabled tools and a Toggle All button', () => {
   const code = stripComments(readFileSync(bundlePath, 'utf8'));
-  assert.match(code, /className: 'mcpmp-row mcpmp-server-toggle'/);
+  assert.match(code, /enabledToolCount\(serverOff, globallyOff, tools\)/, 'the summary must count enabled tools');
+  assert.match(code, /t\('ctxEnabled', \{ n: enabled \}\)/, 'the summary must show the enabled count');
+  assert.doesNotMatch(code, /toolCountLabel\(tools\.length\)/, 'the total tool count must be gone');
+  assert.match(
+    code,
+    /className: 'mcpmp-btn mcpmp-btn-sm mcpmp-server-toggle-btn'/,
+    'the Toggle All button must live in the summary',
+  );
   assert.match(code, /toggleServer\(name, serverOff\)/, 'the button must flip the server state');
+  assert.match(code, /event\.preventDefault\(\)/, 'the button must not toggle the disclosure row');
+  assert.match(code, /event\.stopPropagation\(\)/, 'the click must not reach the summary');
   assert.match(
     code,
-    /\.mcpmp-panel \.mcpmp-server-toggle\{justify-content:flex-end;padding:0\}/,
-    'the button must sit at the right edge with no bottom margin',
+    /\.mcpmp-server-toggle-btn\{flex:0 0 auto;height:24px;padding:0 8px\}/,
+    'the summary button must be compact',
   );
-  assert.match(
-    code,
-    /\.mcpmp-panel \.mcpmp-row\{[^}]*min-height:0/,
-    'the compact row must clear the card row min-height that created the gap',
-  );
+  assert.doesNotMatch(code, /className: 'mcpmp-row mcpmp-server-toggle'/, 'the old body row must be gone');
   assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
   assert.doesNotMatch(
     code,
