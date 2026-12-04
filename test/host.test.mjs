@@ -1575,6 +1575,54 @@ test('a tool default is persisted and shown in the settings inventory', async ()
   }
 });
 
+test('a server-wide default toggle flips every tool on that server', async () => {
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+  });
+  try {
+    const off = await app.request('POST', '/tool-default', {
+      server: 'dbx',
+      enabled: false,
+    });
+    assert.equal(off.status, 200, JSON.stringify(off.body));
+    assert.equal(off.body.server, 'dbx');
+    assert.deepEqual(JSON.parse(readFileSync(toolDefaultsPath(app.dir), 'utf8')), {
+      version: 1,
+      tools: ['mcp__dbx__query', 'mcp__dbx__tables'],
+    });
+    const server = off.body.state.servers.find((row) => row.serverName === 'dbx');
+    assert.deepEqual(
+      server.live.tools.map((tool) => tool.defaultOff),
+      [true, true],
+    );
+
+    const on = await app.request('POST', '/tool-default', {
+      server: 'dbx',
+      enabled: true,
+    });
+    assert.equal(on.status, 200, JSON.stringify(on.body));
+    assert.deepEqual(JSON.parse(readFileSync(toolDefaultsPath(app.dir), 'utf8')), {
+      version: 1,
+      tools: [],
+    });
+    assert.deepEqual(
+      on.body.state.servers
+        .find((row) => row.serverName === 'dbx')
+        .live.tools.map((tool) => tool.defaultOff),
+      [false, false],
+    );
+
+    const unknown = await app.request('POST', '/tool-default', {
+      server: 'nope',
+      enabled: false,
+    });
+    assert.equal(unknown.status, 400);
+    assert.match(unknown.body.error, /Server not found: nope/u);
+  } finally {
+    app.dispose();
+  }
+});
+
 test('a default-off tool is denied until the conversation turns it back on', async () => {
   const live = fakeAgent(undefined, 'conv-1');
   const app = await boot(SEED, {

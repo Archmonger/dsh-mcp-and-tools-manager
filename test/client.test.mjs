@@ -823,3 +823,31 @@ test('the settings card rows keep their own padding', () => {
     'an unscoped compact row would override the settings cards',
   );
 });
+
+test('each settings card offers a Toggle All button for its tools', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(code, /className: 'mcpmp-tools-head'/, 'the tools header must hold the bulk action');
+  assert.match(code, /t\('toggleAll'\)/, 'the button must use the shared label');
+  assert.match(
+    code,
+    /api\('tool-default', \{ server: server\.serverName, enabled: enabled \}\)/,
+    'the button must write the whole server in one request',
+  );
+  assert.match(
+    code,
+    /props\.onToggleAll\(!allToolsOn\)/,
+    'the button must flip the current all-on state',
+  );
+});
+
+test('the sidebar server row uses a Toggle All button instead of a checkbox', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(code, /className: 'mcpmp-row mcpmp-server-toggle'/);
+  assert.match(code, /toggleServer\(name, serverOff\)/, 'the button must flip the server state');
+  assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
+  assert.doesNotMatch(
+    code,
+    /className: 'mcpmp-row', key: 'server-toggle'/,
+    'the server row must not be a checkbox label anymore',
+  );
+});

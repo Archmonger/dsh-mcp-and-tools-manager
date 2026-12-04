@@ -338,11 +338,12 @@ The **Tools** button at the left of the chat input opens the **Modify Tools**
 tab in the right sidebar. It lists every MCP server in the workspace and the
 tools each one currently exposes:
 
-- switching a **server** off hides all of its tools from that conversation and
-  refuses calls to them;
+- the **Toggle All** button on a server row turns the whole server off for that
+  conversation, hiding all of its tools and refusing calls to them; clicking it
+  again turns the server back on;
 - expanding a server and switching an **individual tool** off hides only that
-  tool; the server rows are native disclosure rows with checkbox controls, so
-  they behave like the rest of the sidebar;
+  tool; the tool rows are native disclosure rows with checkbox controls, so they
+  behave like the rest of the sidebar;
 - built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
   they can be disabled per tool, but not as a whole server;
 - a tool whose default is off starts switched off here too; turning it back on
@@ -357,7 +358,9 @@ Every tool row in **Settings → MCP Servers** carries an **On by default / Off 
 switch. Turning it off hides that tool from every conversation and refuses calls
 to it, without disabling its server. A conversation can opt back in from the
 **Modify Tools** tab, as described above. The settings switch writes
-immediately through `POST /mcp-manager-plus/tool-default`.
+immediately through `POST /mcp-manager-plus/tool-default`; the **Toggle All**
+button in a server's tools header flips every tool default on that server in one
+request (`{ server, enabled }`).
 
 Defaults live in this plugin's data directory:
 
@@ -411,7 +414,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (169 assertions)
+node test/run.mjs          # all eight suites (172 assertions)
 ```
 
 | Suite | Coverage |
