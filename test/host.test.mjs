@@ -932,9 +932,9 @@ function toolDefaultsPath(dir) {
  * A stand-in agent exposing only what enforcement reads: its session directory
  * and its scope's `tools.restrict`.
  */
-function fakeAgent(cwd, id = 'agent-1') {
-  const restrictions = [];
-  const lifted = [];
+function fakeAgent(cwd, id = 'agent-1', shared) {
+  const restrictions = shared !== undefined ? shared.restrictions : [];
+  const lifted = shared !== undefined ? shared.lifted : [];
   return {
     id,
     session: cwd === undefined ? { header: { id } } : { header: { cwd, id } },
@@ -1342,6 +1342,57 @@ test('editing a binding re-syncs the agents that are already running', async () 
     await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\beta'] });
     assert.deepEqual(live.restrictions, [{ deny: ['mcp__dbx__query'] }], 'no new restriction is needed');
     assert.deepEqual(live.lifted, [{ deny: ['mcp__dbx__query'] }], 'the old restriction is withdrawn');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a recreated agent object lifts the previous restriction for the same session', async () => {
+  const shared = { restrictions: [], lifted: [] };
+  let live = fakeAgent('E:\\work\\alpha', 'agent-1', shared);
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    assert.deepEqual(shared.restrictions, [{ deny: ['mcp__dbx__query'] }]);
+    assert.deepEqual(shared.lifted, []);
+
+    // The harness now hands out a fresh object for the same session. The old
+    // restriction belongs to the old object's scope; it must be lifted rather
+    // than left behind with no way to remove it.
+    live = fakeAgent('E:\\work\\alpha', 'agent-1', shared);
+    await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
+    assert.deepEqual(shared.lifted, [{ deny: ['mcp__dbx__query'] }]);
+    assert.equal(shared.restrictions.length, 1, 'the lifted restriction must not be re-applied');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('claiming a message reconciles a project default before the step resolves tools', async () => {
+  const shared = { restrictions: [], lifted: [] };
+  let live;
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }],
+    services: { agents: { list: () => (live === undefined ? [] : [live]) } },
+  });
+  try {
+    live = fakeAgent('E:\\work\\alpha', 'agent-1', shared);
+    await app.request('POST', '/tool-default', { tool: 'mcp__dbx__query', enabled: false });
+    assert.deepEqual(shared.restrictions, [{ deny: ['mcp__dbx__query'] }]);
+
+    // The session is idle and not in the live list when the project path is
+    // saved, so the binding edit cannot reconcile it. The claimed-message hook
+    // must do that before the step resolves its tools.
+    live = undefined;
+    await app.request('POST', '/bind', { serverName: 'dbx', paths: ['E:\\work\\alpha'] });
+    assert.deepEqual(shared.lifted, []);
+
+    live = fakeAgent('E:\\work\\alpha', 'agent-1', shared);
+    await app.emit('agent/inbox/claimed', { agent: live, message: {}, turn: 1 });
+    assert.deepEqual(shared.lifted, [{ deny: ['mcp__dbx__query'] }]);
   } finally {
     app.dispose();
   }

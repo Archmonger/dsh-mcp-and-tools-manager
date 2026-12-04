@@ -7,6 +7,17 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.20] - 2026-12-04
+
+### Fixed
+
+- Project defaults now reach an existing conversation's model toolset. The
+  agent-scoped restriction is tracked per session as well as per agent object,
+  so a stop/start that hands out a fresh agent no longer leaves the old
+  restriction behind with no way to lift it. The restriction is also reconciled
+  when the Tools tab is read and when a message is claimed, before the step
+  resolves its tools.
+
 ## [0.6.19] - 2026-12-04
 
 ### Added
@@ -606,6 +617,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.20]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.19...v0.6.20
 [0.6.19]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.18...v0.6.19
 [0.6.18]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.17...v0.6.18
 [0.6.17]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.16...v0.6.17

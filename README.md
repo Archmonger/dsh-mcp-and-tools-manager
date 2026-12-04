@@ -451,7 +451,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (180 assertions)
+node test/run.mjs          # all eight suites (182 assertions)
 ```
 
 | Suite | Coverage |
