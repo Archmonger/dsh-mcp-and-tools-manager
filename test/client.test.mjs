@@ -884,6 +884,17 @@ test('the sidebar server summary shows enabled tools and a Toggle All button', (
     /isBuiltin\s*\?\s*null/,
     'built-in rows must still offer the tool-level Toggle All button',
   );
+  assert.match(
+    code,
+    /ctxRatio: '\{enabled\} of \{total\} tools'/,
+    'the toolbar must show an enabled-of-total ratio',
+  );
+  assert.match(
+    code,
+    /t\('ctxRatio', \{ enabled: enabledCount, total: totalCount \}\)/,
+    'the ratio must use the draft enabled and total counts',
+  );
+  assert.doesNotMatch(code, /ctxDisabled/, 'the old disabled-only label must be gone');
   assert.match(code, /event\.stopPropagation\(\)/, 'the click must not reach the summary');
   assert.match(
     code,
