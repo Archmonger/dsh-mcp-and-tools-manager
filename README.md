@@ -107,7 +107,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-binding actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project binding | Restrict a server to a few project directories: sessions in other projects never see its tools and calls to them are refused. Takes effect on save, without touching the MCP connection (see below) |
-| Per-conversation tools | In each conversation's chat input, switch off an MCP server or an individual tool for that conversation only, then click Save. Defaults set in Settings → MCP Servers can be overridden per conversation (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP Servers can be overridden per conversation (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -340,8 +340,9 @@ tools each one currently exposes:
 
 - the server header shows how many of its tools are **enabled** in this
   conversation (for example `15 enabled`) and carries a **Toggle All** button
-  that turns the whole server off for that conversation, hiding all of its tools
-  and refusing calls to them; clicking it again turns the server back on;
+  that turns every tool in that server on or off for this conversation; turning
+  them all off leaves the server mounted but exposes no tools to this
+  conversation, and clicking the button again turns them all back on;
 - expanding a server and switching an **individual tool** off hides only that
   tool; the tool rows are native disclosure rows with checkbox controls, so they
   behave like the rest of the sidebar;

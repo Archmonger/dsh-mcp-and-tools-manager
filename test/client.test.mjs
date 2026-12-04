@@ -850,7 +850,28 @@ test('the sidebar server summary shows enabled tools and a Toggle All button', (
     /className: 'mcpmp-btn mcpmp-btn-sm mcpmp-server-toggle-btn'/,
     'the Toggle All button must live in the summary',
   );
-  assert.match(code, /toggleServer\(name, serverOff\)/, 'the button must flip the server state');
+  assert.match(code, /toggleAllTools\(server\)/, 'the button must flip every individual tool');
+  assert.match(
+    code,
+    /tools\.every\(function \(tool\) \{\s*return !toolIsOff\(false, false, tool\);/,
+    'the button must detect whether every tool is on',
+  );
+  assert.match(
+    code,
+    /if \(allOn\) \{\s*tools\.forEach\(function \(tool\) \{\s*next\.push\(tool\.fullName\);/,
+    'turning all off must stage every tool as disabled',
+  );
+  assert.match(
+    code,
+    /if \(!allOn\) \{\s*tools\.forEach\(function \(tool\) \{\s*if \(tool\.defaultOff === true\) next\.push\(tool\.fullName\);/,
+    'turning all on must opt default-off tools back in',
+  );
+  assert.match(
+    code,
+    /setDraftServers\(function \(previous\) \{\s*return previous\.filter\(function \(item\) \{\s*return item !== name;/,
+    'the button must clear any server-level off state',
+  );
+  assert.doesNotMatch(code, /toggleServer\(name, serverOff\)/, 'the old server-level toggle must be gone');
   assert.match(code, /event\.preventDefault\(\)/, 'the button must not toggle the disclosure row');
   assert.match(code, /event\.stopPropagation\(\)/, 'the click must not reach the summary');
   assert.match(
