@@ -1287,6 +1287,18 @@ test('the conversation view groups non-MCP tools into deepseek-harness', async (
     assert.equal(harness.tools[1].description, 'Read a file');
     assert.equal(harness.tools[1].defaultOff, false);
 
+    const inventory = await app.request('GET', '/servers');
+    assert.equal(inventory.status, 200, JSON.stringify(inventory.body));
+    const settingsRow = inventory.body.servers.find(
+      (server) => server.serverName === 'deepseek-harness',
+    );
+    assert.ok(settingsRow, 'the settings inventory must carry the same row');
+    assert.equal(settingsRow.source, 'builtin');
+    assert.deepEqual(
+      settingsRow.live.tools.map((tool) => tool.fullName),
+      ['bash', 'read'],
+    );
+
     const saved = await app.request('POST', '/conversation', {
       sessionId: 'conv-1',
       tool: 'read',
@@ -1693,7 +1705,7 @@ test('a default-off tool is denied until the conversation turns it back on', asy
     );
     assert.match(
       app.guards[0]({ name: 'mcp__dbx__query', agent: live }),
-      /Settings → MCP Servers/u,
+      /Settings → MCP and Tools/u,
       'the denial points at the settings page',
     );
     assert.equal(app.guards[0]({ name: 'mcp__dbx__tables', agent: live }), undefined);
