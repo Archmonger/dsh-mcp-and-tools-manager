@@ -879,6 +879,11 @@ test('the sidebar server summary shows enabled tools and a Toggle All button', (
     /\.mcpmp-server-toggle-btn\{flex:0 0 auto;height:24px;padding:0 8px\}/,
     'the summary button must be compact',
   );
+  assert.match(
+    code,
+    /\.mcpmp-tool-row \.mcpmp-tag\{margin-left:6px\}/,
+    'the default-off tag needs breathing room after the tool name',
+  );
   assert.doesNotMatch(code, /className: 'mcpmp-row mcpmp-server-toggle'/, 'the old body row must be gone');
   assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
   assert.doesNotMatch(
