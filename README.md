@@ -28,7 +28,7 @@ count and the project-default state.
 
 **Expand a server**: every tool the server currently registers with the model,
 with descriptions. An expanded row also opens with a project-default summary
-listing the directories where its tools are enabled by default.
+listing the directories where its tools are enabled or disabled by default.
 
 **Add**: paste an MCP configuration from any tool — the format is detected
 automatically (Codex's TOML and JSON-with-comments included).
@@ -106,7 +106,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Delete | Removes the server and all of its override rows from the config file |
 | Icon actions | Each row's edit / restart / delete / project-default actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
-| Project defaults | Enable every tool from a server by default for sessions in selected project directories (globs supported). Other projects keep the normal defaults. Takes effect on save, without touching the MCP connection (see below) |
+| Project defaults | Enable or disable every tool from a server by default for sessions in selected project directories (globs supported). Enable wins on overlap; explicit conversation switches still win. Other projects keep the normal defaults. Takes effect on save, without touching the MCP connection (see below) |
 | Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP and Tools can be overridden per conversation (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
@@ -157,7 +157,7 @@ bottom:
 | Pencil | Edit | Opens the edit dialog (form / JSON modes); only on rows from the config file |
 | Circular arrow | Restart | Reconnects in place, configuration unchanged; shown only while the server is mounted |
 | Bin (red) | Delete | Removes the row and its override rows from the config file; only on rows from the config file |
-| Folder with a lock | Project defaults | Opens the project-defaults dialog; its outline turns green once paths are set. Shown whenever the row has a serverName |
+| Folder with a lock | Project defaults | Opens the two-list project-defaults dialog; its outline turns green once paths are set. Shown whenever the row has a serverName |
 
 The buttons are icons only, with their names in a hover tooltip. So that a mouse
 is not required, the name is carried in three places: `aria-label` (the
@@ -273,34 +273,49 @@ converged state.
 ## Project defaults
 
 MCP servers are globally available to the whole DSH instance by default. A
-project binding does **not** hide a server. Instead, it lists the project
-directories where every tool from that server is **ON by default** — including
-tools you marked **Off by default** in Settings → MCP and Tools. Sessions in
-other projects keep the normal defaults.
+project binding does **not** hide a server. Instead, it holds two lists of
+project directories or globs:
+
+- **Enable by default** — sessions whose working directory matches one of these
+  directories (or lives inside one) get every tool from that server **ON by
+  default**, including tools you marked **Off by default** in Settings → MCP and
+  Tools.
+- **Disable by default** — sessions inside one of these directories get every
+  tool from that server **OFF by default**, including tools that are on in
+  Settings.
+
+If a directory matches both lists, **the enable list wins**. Explicit
+per-conversation switches still win over both: a server or tool turned off in
+the conversation's **Modify Tools** tab stays off, and a tool turned on there
+stays on.
 
 Click the folder-with-a-lock icon at the right of a row (its tooltip reads
-"Project defaults") and list one absolute directory or glob per line:
+"Project defaults"). The dialog has one field for each list, with one absolute
+directory or glob per line:
 
 ```
+Enable by default
 D:\work\my-project
-~/work/*
-/srv/**/projects
+~/work/project-*
+
+Disable by default
+D:\work\legacy
+~/work/archive
 ```
 
 Once saved:
 
-- Sessions whose **working directory matches one of those directories (or lives
-  inside one)** see every tool from that server enabled by default. Explicit
-  per-conversation switches still win: a server or tool turned off in the
-  conversation's **Modify Tools** tab stays off.
-- Sessions in **other projects** keep the normal defaults. Tools marked **Off by
+- Sessions in an **enable** directory see every tool from that server enabled by
+  default; sessions in a **disable** directory see every tool disabled by
+  default.
+- Sessions in **other projects** keep the normal defaults: tools marked **Off by
   default** stay off unless the conversation turns them on, and tools that are
   on by default stay on.
 - Sessions that are already open are re-evaluated immediately — no dsh restart,
   and the MCP connection itself is never touched;
 - An existing binding can be changed at any time by clicking that icon again; the
-  dialog opens pre-filled with its current paths;
-- Clearing every path **removes the binding**, returning the server to the
+  dialog opens pre-filled with both lists;
+- Clearing **both** lists removes the binding, returning the server to the
   normal defaults everywhere.
 
 Matching rules (`pathKey` / `isWithin` in `lib/index.js`):
@@ -314,8 +329,8 @@ Matching rules (`pathKey` / `isWithin` in `lib/index.js`):
 - On Windows matching is case-insensitive, `/` and `\` are equivalent, and a
   trailing separator is optional;
 - The test is "is it this directory, or below it", so binding `E:\work\alpha`
-  does **not** let the name-prefix sibling `E:\work\alphabeta` through. A glob
-  such as `E:\work\*` does cover both.
+  does **not** match the name-prefix sibling `E:\work\alphabeta`. A glob such
+  as `E:\work\*` does cover both.
 
 Bindings live in **this plugin's own file**, not in the patch layer:
 
@@ -335,8 +350,8 @@ Deliberate limits, so you know what you are getting:
   server's tools for matching sessions. The MCP server process and its
   connection still exist (the config row remains global); explicit conversation
   switches and the settings defaults still apply everywhere else.
-- **When the working directory cannot be determined, no default-on override
-  is applied** (fail-open): the session keeps the normal defaults rather than
+- **When the working directory cannot be determined, no project override is
+  applied** (fail-open): the session keeps the normal defaults rather than
   being locked out of its own tools.
 - **A damaged or missing `bindings.json` reads as "no bindings"**, i.e. back to
   the normal defaults everywhere — one bad edit cannot make a server unusable.
@@ -436,7 +451,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (175 assertions)
+node test/run.mjs          # all eight suites (180 assertions)
 ```
 
 | Suite | Coverage |

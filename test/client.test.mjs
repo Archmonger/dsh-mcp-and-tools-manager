@@ -366,6 +366,19 @@ test('the dictionaries are registered for both shipped locales', () => {
     Object.keys(dict.dictionary.dicts.zh).sort(),
     Object.keys(dict.dictionary.dicts.en).sort(),
   );
+  assert.match(dict.dictionary.dicts.en.bindHint, /Enable wins/);
+  assert.match(dict.dictionary.dicts.en.bindEnableLabel, /Enable by default/);
+  assert.match(dict.dictionary.dicts.en.bindDisableLabel, /Disable by default/);
+});
+
+test('the project-defaults dialog has separate enable and disable lists', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(code, /disabledPaths: lines\(disableText\)/);
+  assert.match(code, /id: 'mcpmp-bind-enable'/);
+  assert.match(code, /id: 'mcpmp-bind-disable'/);
+  assert.match(code, /t\('bindScopeMixed'/);
+  assert.match(code, /t\('bindEnableList'/);
+  assert.match(code, /t\('bindDisableList'/);
 });
 
 test('the stylesheet is injected once and scoped to this plugin', () => {

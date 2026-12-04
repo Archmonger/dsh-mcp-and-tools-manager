@@ -7,6 +7,108 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.19] - 2026-12-04
+
+### Added
+
+- Project defaults now have two lists per server: **Enable by default** and
+  **Disable by default**. A session inside a disable path gets every tool from
+  that server turned off by default, including tools that are on in Settings.
+  When a directory matches both lists, the enable list wins. Explicit
+  per-conversation switches still win over both.
+- The project-defaults dialog now has a separate textarea for each list, and the
+  row summary reports both counts. The host validates, deduplicates and stores
+  both lists atomically.
+
+## [0.6.18] - 2026-12-04
+
+### Changed
+
+- Project bindings are now **project defaults** rather than a lock. A matching
+  enable path turns every tool from the server on by default, including tools
+  marked Off by default in Settings; sessions outside the paths keep the normal
+  defaults. Bindings never hide a server.
+- Project paths accept `~`, `*`, `**` and `?`; Windows drive paths and UNC paths
+  are accepted on every platform.
+
+## [0.6.17] - 2026-12-04
+
+### Changed
+
+- The settings description now reads "Manage the MCP servers and tools you have
+  installed — enable, configure, or add new tool capabilities."
+- Each sidebar server row shows an enabled-of-total ratio (for example
+  `2 of 2 tools`) instead of an enabled count. Off and globally disabled rows
+  keep their Off labels.
+
+## [0.6.16] - 2026-12-04
+
+### Changed
+
+- The sidebar toolbar shows an enabled-of-total ratio (for example
+  `70 of 102 tools`) instead of a disabled count. Pending edits append
+  `· Unsaved changes`, and **Enable all** is disabled when everything is on.
+
+## [0.6.15] - 2026-12-04
+
+### Changed
+
+- The main settings tab is now **MCP and Tools** (sidebar label and page title).
+- **Settings → MCP and Tools** now lists the synthetic **deepseek-harness** row,
+  so core harness tools and tools from other plugins can have an On/Off-by-
+  default switch and the settings **Toggle All** button.
+
+## [0.6.14] - 2026-12-04
+
+### Added
+
+- The composer **Modify Tools** tab now includes the synthetic
+  **deepseek-harness** row for non-MCP tools, and built-in rows get the same
+  **Toggle All** control as MCP servers.
+
+## [0.6.13] - 2026-12-04
+
+### Fixed
+
+- Added spacing before the **Off by default** tag in the composer tool rows.
+
+## [0.6.12] - 2026-12-04
+
+### Changed
+
+- The sidebar **Toggle All** button now turns every tool on or off for the
+  conversation while leaving the server mounted. Turning everything off writes
+  the individual tool names rather than hiding the server.
+
+## [0.6.11] - 2026-12-04
+
+### Changed
+
+- Sidebar server rows show the enabled tool count, and **Toggle All** moved into
+  the summary title bar beside that count.
+
+## [0.6.10] - 2026-12-04
+
+### Fixed
+
+- Removed the inherited `min-height` that left a large empty band between a
+  sidebar server's **Toggle All** button and its first tool row.
+
+## [0.6.9] - 2026-12-04
+
+### Changed
+
+- Right-aligned the sidebar **Toggle All** button and removed its padding.
+
+## [0.6.8] - 2026-12-04
+
+### Added
+
+- Settings server rows gained a **Toggle All** button that flips every tool's
+  default in one request (`POST /tool-default` with `{ server, enabled }`).
+- The composer sidebar replaced the per-server **Enable this server** checkbox
+  with a **Toggle All** button.
+
 ## [0.6.7] - 2026-12-02
 
 ### Changed
@@ -504,6 +606,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.19]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.18...v0.6.19
 [0.6.18]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.17...v0.6.18
 [0.6.17]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.16...v0.6.17
 [0.6.16]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.15...v0.6.16

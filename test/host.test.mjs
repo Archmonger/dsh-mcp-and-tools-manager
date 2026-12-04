@@ -959,7 +959,7 @@ test('a server reports its project binding in the inventory', async () => {
   try {
     const { status, body } = await app.request('GET', '/servers');
     assert.equal(status, 200);
-    assert.deepEqual(body.servers[0].binding, { paths: [], restricted: false });
+    assert.deepEqual(body.servers[0].binding, { paths: [], disabledPaths: [], restricted: false });
     assert.equal(body.bindingsPath, bindingsPath(app.dir));
     assert.equal(existsSync(bindingsPath(app.dir)), false, 'listing must not create the file');
   } finally {
@@ -980,18 +980,19 @@ test('binding a server to a project directory persists, and clearing it restores
     assert.deepEqual(bound.body.paths, ['E:\\work\\alpha']);
     assert.deepEqual(bound.body.state.servers[0].binding, {
       paths: ['E:\\work\\alpha'],
+      disabledPaths: [],
       restricted: true,
     });
     assert.deepEqual(JSON.parse(readFileSync(bindingsPath(app.dir), 'utf8')), {
       version: 1,
-      servers: { dbx: { paths: ['E:\\work\\alpha'] } },
+      servers: { dbx: { paths: ['E:\\work\\alpha'], disabledPaths: [] } },
     });
     assert.equal(app.read(), SEED, 'the patch layer must stay byte-for-byte untouched');
 
     const cleared = await app.request('POST', '/bind', { serverName: 'dbx', paths: [] });
     assert.equal(cleared.status, 200);
     assert.equal(cleared.body.action, 'cleared');
-    assert.deepEqual(cleared.body.state.servers[0].binding, { paths: [], restricted: false });
+    assert.deepEqual(cleared.body.state.servers[0].binding, { paths: [], disabledPaths: [], restricted: false });
     assert.deepEqual(JSON.parse(readFileSync(bindingsPath(app.dir), 'utf8')).servers, {});
   } finally {
     app.dispose();
@@ -1057,6 +1058,130 @@ test('project defaults never hide a bound server outside its projects', async ()
       'a subdirectory is allowed, and path comparison is case-insensitive on Windows',
     );
     assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alphabeta') }), undefined);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a project disable path turns every tool off by default, and a conversation can opt back in', async () => {
+  const live = fakeAgent('E:\\work\\archive', 'agent-1');
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    const bound = await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: [],
+      disabledPaths: ['E:\\work\\archive'],
+    });
+    assert.equal(bound.status, 200, JSON.stringify(bound.body));
+    assert.deepEqual(bound.body.disabledPaths, ['E:\\work\\archive']);
+    const guard = app.guards[0];
+
+    assert.match(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\archive') }),
+      /off by default for this project/i,
+    );
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
+      undefined,
+      'a session outside the disable path keeps the normal default',
+    );
+
+    const view = await app.request('GET', '/conversation?session=agent-1');
+    assert.equal(view.status, 200, JSON.stringify(view.body));
+    const viewRow = view.body.servers.find((server) => server.serverName === 'dbx');
+    assert.equal(
+      viewRow.tools.find((tool) => tool.fullName === 'mcp__dbx__query').defaultOff,
+      true,
+      'the composer must see the project-off tool as off by default',
+    );
+
+    const enabled = await app.request('POST', '/conversation', {
+      sessionId: 'agent-1',
+      tool: 'mcp__dbx__query',
+      enabled: true,
+    });
+    assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
+    assert.deepEqual(enabled.body.disabled.enabled, ['mcp__dbx__query']);
+
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\archive', 'agent-1') }),
+      undefined,
+      'the conversation override wins inside the disable path',
+    );
+    assert.match(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\archive', 'agent-2') }),
+      /off by default for this project/i,
+      'another conversation stays off',
+    );
+
+    const outside = fakeAgent('E:\\work\\archive', 'agent-2');
+    await app.emit('agent/created', { agent: outside, source: 'startup' });
+    assert.deepEqual(outside.restrictions, [
+      { deny: ['mcp__dbx__query', 'mcp__dbx__tables'] },
+    ]);
+
+    const inside = fakeAgent('E:\\work\\archive', 'agent-1');
+    await app.emit('agent/created', { agent: inside, source: 'startup' });
+    assert.deepEqual(inside.restrictions, [{ deny: ['mcp__dbx__tables'] }]);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('an enable path wins over a disable path when both match', async () => {
+  const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
+  try {
+    await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: ['E:\\work\\alpha'],
+      disabledPaths: ['E:\\work\\*'],
+    });
+    const guard = app.guards[0];
+
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
+      undefined,
+      'the enable path must win over the overlapping disable path',
+    );
+    assert.match(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') }),
+      /off by default for this project/i,
+    );
+    assert.equal(
+      guard({ name: 'mcp__dbx__query', agent: fakeAgent('/tmp/other') }),
+      undefined,
+      'a session outside both lists keeps the normal default',
+    );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('disabled paths are normalized and persisted beside enable paths', async () => {
+  const app = await boot(SEED);
+  try {
+    const bound = await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: ['E:\\work\\alpha'],
+      disabledPaths: ['E:\\work\\legacy', 'E:\\work\\legacy\\'],
+    });
+    assert.equal(bound.status, 200, JSON.stringify(bound.body));
+    assert.deepEqual(bound.body.disabledPaths, ['E:\\work\\legacy']);
+    assert.deepEqual(JSON.parse(readFileSync(bindingsPath(app.dir), 'utf8')).servers.dbx, {
+      paths: ['E:\\work\\alpha'],
+      disabledPaths: ['E:\\work\\legacy'],
+    });
+
+    const relative = await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: [],
+      disabledPaths: ['work\\legacy'],
+    });
+    assert.equal(relative.status, 400);
+    assert.match(relative.body.error, /absolute/i);
   } finally {
     app.dispose();
   }
@@ -1229,7 +1354,7 @@ test('a damaged binding file reads as "no bindings" instead of breaking the page
     writeFileSync(bindingsPath(app.dir), '{ not json');
     const { status, body } = await app.request('GET', '/servers');
     assert.equal(status, 200);
-    assert.deepEqual(body.servers[0].binding, { paths: [], restricted: false });
+    assert.deepEqual(body.servers[0].binding, { paths: [], disabledPaths: [], restricted: false });
   } finally {
     app.dispose();
   }
@@ -1483,6 +1608,47 @@ test('a staged selection is saved atomically and re-syncs running agents', async
     assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
     assert.deepEqual(cleared.body.disabled, { servers: [], tools: [], enabled: [] });
     assert.deepEqual(JSON.parse(readFileSync(conversationsPath(app.dir), 'utf8')).sessions, {});
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a staged save keeps a conversation override for a project-off tool', async () => {
+  const live = fakeAgent('E:\\work\\archive', 'conv-1');
+  const app = await boot(SEED, {
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    await app.request('POST', '/bind', {
+      serverName: 'dbx',
+      paths: [],
+      disabledPaths: ['E:\\work\\archive'],
+    });
+    assert.deepEqual(live.restrictions, [
+      { deny: ['mcp__dbx__query', 'mcp__dbx__tables'] },
+    ]);
+
+    const { status, body } = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: [], tools: [], enabled: ['mcp__dbx__query'] },
+    });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(body.disabled.enabled, ['mcp__dbx__query']);
+    assert.deepEqual(live.restrictions[live.restrictions.length - 1], {
+      deny: ['mcp__dbx__tables'],
+    });
+    assert.deepEqual(live.lifted, [{ deny: ['mcp__dbx__query', 'mcp__dbx__tables'] }]);
+
+    const cleared = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      disabled: { servers: [], tools: [], enabled: [] },
+    });
+    assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+    assert.deepEqual(cleared.body.disabled, { servers: [], tools: [], enabled: [] });
+    assert.deepEqual(live.restrictions[live.restrictions.length - 1], {
+      deny: ['mcp__dbx__query', 'mcp__dbx__tables'],
+    });
   } finally {
     app.dispose();
   }
