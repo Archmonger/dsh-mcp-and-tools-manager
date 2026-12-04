@@ -336,7 +336,8 @@ Deliberate limits, so you know what you are getting:
 
 The **Tools** button at the left of the chat input opens the **Modify Tools**
 tab in the right sidebar. It lists every MCP server in the workspace and the
-tools each one currently exposes:
+tools each one currently exposes, plus a synthetic **deepseek-harness** row for
+tools that come from neither an MCP server nor a built-in provider:
 
 - the server header shows how many of its tools are **enabled** in this
   conversation (for example `15 enabled`) and carries a **Toggle All** button
@@ -348,6 +349,9 @@ tools each one currently exposes:
   behave like the rest of the sidebar;
 - built-in tool providers (Computer Use, Browser Use) carry a **Built-in** tag;
   they can be disabled per tool, but not as a whole server;
+- the **deepseek-harness** row groups core harness tools and tools contributed
+  by other plugins; the same per-tool switches and **Toggle All** button apply,
+  and its tools are validated and persisted like any other conversation tool;
 - a tool whose default is off starts switched off here too; turning it back on
   records a per-conversation override, and turning it off again removes that
   override;
@@ -416,7 +420,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (172 assertions)
+node test/run.mjs          # all eight suites (173 assertions)
 ```
 
 | Suite | Coverage |
@@ -425,7 +429,7 @@ node test/run.mjs          # all eight suites (172 assertions)
 | `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
-| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions, per-conversation switches and global tool defaults included |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-binding guard denials, per-session tool restrictions, per-conversation switches, the synthetic harness row and global tool defaults included |
 | `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, the settings default switches and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |

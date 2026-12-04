@@ -873,6 +873,17 @@ test('the sidebar server summary shows enabled tools and a Toggle All button', (
   );
   assert.doesNotMatch(code, /toggleServer\(name, serverOff\)/, 'the old server-level toggle must be gone');
   assert.match(code, /event\.preventDefault\(\)/, 'the button must not toggle the disclosure row');
+  assert.match(
+    code,
+    /Turn off tools for this conversation only, then click Save\./,
+    'the sidebar hint must describe tool switches',
+  );
+  assert.doesNotMatch(code, /Turn off an MCP server or individual tool/, 'the old server wording must be gone');
+  assert.doesNotMatch(
+    code,
+    /isBuiltin\s*\?\s*null/,
+    'built-in rows must still offer the tool-level Toggle All button',
+  );
   assert.match(code, /event\.stopPropagation\(\)/, 'the click must not reach the summary');
   assert.match(
     code,

@@ -1259,6 +1259,60 @@ test('a conversation view lists slim servers and starts with nothing disabled', 
   }
 });
 
+test('the conversation view groups non-MCP tools into deepseek-harness', async () => {
+  const live = fakeAgent(undefined, 'conv-1');
+  const app = await boot(SEED, {
+    tools: [
+      { name: 'mcp__dbx__query', description: 'Query rows' },
+      { name: 'read', description: 'Read a file' },
+      { name: 'bash' },
+      { name: 'computer_use_screenshot' },
+    ],
+    services: { agents: { list: () => [live] } },
+  });
+  try {
+    const { status, body } = await app.request('GET', '/conversation?session=conv-1');
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.equal(body.servers.length, 2);
+    const harness = body.servers.find((server) => server.serverName === 'deepseek-harness');
+    assert.ok(harness, 'the synthetic harness row must be present');
+    assert.equal(harness.displayName, 'deepseek-harness');
+    assert.equal(harness.source, 'builtin');
+    assert.equal(harness.enabled, true);
+    assert.deepEqual(
+      harness.tools.map((tool) => tool.fullName),
+      ['bash', 'read'],
+      'MCP and built-in provider tools must not be duplicated',
+    );
+    assert.equal(harness.tools[1].description, 'Read a file');
+    assert.equal(harness.tools[1].defaultOff, false);
+
+    const saved = await app.request('POST', '/conversation', {
+      sessionId: 'conv-1',
+      tool: 'read',
+      enabled: false,
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.deepEqual(saved.body.disabled, { servers: [], tools: ['read'], enabled: [] });
+    assert.deepEqual(live.restrictions, [{ deny: ['read'] }]);
+
+    const denied = app.guards[0]({ name: 'read', agent: fakeAgent(undefined, 'conv-1') });
+    assert.match(denied, /Tool "read" is disabled for this conversation/u);
+    assert.equal(
+      app.guards[0]({ name: 'bash', agent: fakeAgent(undefined, 'conv-1') }),
+      undefined,
+      'a sibling harness tool stays available',
+    );
+    assert.equal(
+      app.guards[0]({ name: 'read', agent: fakeAgent(undefined, 'conv-2') }),
+      undefined,
+      'another conversation keeps its own tools',
+    );
+  } finally {
+    app.dispose();
+  }
+});
+
 test('disabling a server for one conversation persists and restricts only that conversation', async () => {
   const live = fakeAgent(undefined, 'conv-1');
   const app = await boot(SEED, {
