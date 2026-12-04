@@ -844,6 +844,11 @@ test('the sidebar server row uses a Toggle All button instead of a checkbox', ()
   const code = stripComments(readFileSync(bundlePath, 'utf8'));
   assert.match(code, /className: 'mcpmp-row mcpmp-server-toggle'/);
   assert.match(code, /toggleServer\(name, serverOff\)/, 'the button must flip the server state');
+  assert.match(
+    code,
+    /\.mcpmp-panel \.mcpmp-server-toggle\{justify-content:flex-end;padding:0\}/,
+    'the button must sit at the right edge with no bottom margin',
+  );
   assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
   assert.doesNotMatch(
     code,
