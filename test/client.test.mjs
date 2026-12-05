@@ -239,10 +239,9 @@ test('the bundle registers a factory under the package id', () => {
   const { exports } = loadClientBundle();
   assert.equal(exports.name, 'dsh-mcp-manager-plus');
   assert.equal(typeof exports.apply, 'function');
-  // `slots` is a hard dependency: without the declaration cordis never
-  // resolves the service, and the settings page silently never registers.
-  // `locale` stays undeclared because the page falls back to its own copy.
-  assert.deepEqual(exports.inject, ['slots']);
+  // Both services are hard dependencies. Without `slots`, the settings page
+  // never registers; without `locale`, every label renders as its raw key.
+  assert.deepEqual(exports.inject, ['slots', 'locale']);
 });
 
 test('apply() claims the settings section seat with an id of its own', () => {

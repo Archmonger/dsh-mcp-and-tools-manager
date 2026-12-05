@@ -7,6 +7,16 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.6.21] - 2026-12-04
+
+### Fixed
+
+- The client bundle now declares `locale` as a required service instead of
+  probing it with `ctx.get()` at apply time. The dictionaries are registered
+  before the settings page and the composer control render, so a desktop
+  restart no longer leaves raw keys such as `ctxButton`, `ctxHint`, or
+  `ctxRatio` on screen.
+
 ## [0.6.20] - 2026-12-04
 
 ### Fixed
@@ -617,6 +627,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.6.21]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.20...v0.6.21
 [0.6.20]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.19...v0.6.20
 [0.6.19]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.18...v0.6.19
 [0.6.18]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.17...v0.6.18
