@@ -31,8 +31,8 @@ const includeMod = await import(
 const applyEntryPatches = includeMod.applyEntryPatches ?? includeMod.default?.applyEntryPatches;
 assert.equal(typeof applyEntryPatches, 'function', 'the include plugin must export applyEntryPatches');
 
-const ROW_ID = 'mcp-manager-plus';
-const PACKAGE = 'dsh-mcp-manager-plus';
+const ROW_ID = 'mcp-and-tools-manager';
+const PACKAGE = 'dsh-mcp-and-tools-manager';
 
 /** Compose every bundle layer for the profile, then the profile's own patch. */
 function composeProfile() {

@@ -7,6 +7,17 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.0] - 2026-12-04
+
+### Changed
+
+- Renamed the package and plugin to `dsh-mcp-and-tools-manager`, the patch id to
+  `mcp-and-tools-manager`, the HTTP prefix to `/mcp-and-tools-manager`, and the
+  plugin-data directory to `plugin-data/dsh-mcp-and-tools-manager`.
+- Existing `plugin-data/dsh-mcp-manager-plus` files are copied into the new
+  directory on first start. The old `DSH_MCP_MANAGER_*` environment variables
+  still work as fallbacks for the new `DSH_MCP_AND_TOOLS_MANAGER_*` names.
+
 ## [0.6.21] - 2026-12-04
 
 ### Fixed
@@ -152,9 +163,9 @@ history was kept.
 - Every tool row in **Settings → MCP** now has an **On by default / Off by
   default** switch. A default-off tool is hidden from every conversation and
   refused by the guard until a conversation opts back in.
-- `POST /mcp-manager-plus/tool-default` writes one tool's default immediately;
-  defaults are stored in `plugin-data/dsh-mcp-manager-plus/tool-defaults.json`
-  (override with `DSH_MCP_MANAGER_TOOL_DEFAULTS`).
+- `POST /mcp-and-tools-manager/tool-default` writes one tool's default immediately;
+  defaults are stored in `plugin-data/dsh-mcp-and-tools-manager/tool-defaults.json`
+  (override with `DSH_MCP_AND_TOOLS_MANAGER_TOOL_DEFAULTS`).
 - A conversation can turn a default-off tool back on from the **Modify Tools**
   tab. The per-conversation file gained an `enabled` list for those overrides;
   an explicit `tools` entry still wins, and **Enable all** opts every default-off
@@ -178,7 +189,7 @@ history was kept.
 
 ### Added
 
-- `POST /mcp-manager-plus/conversation` accepts a `disabled` object with the
+- `POST /mcp-and-tools-manager/conversation` accepts a `disabled` object with the
   complete `servers` and `tools` sets, so one Save applies the whole draft
   atomically after validating every name.
 
@@ -234,11 +245,11 @@ history was kept.
   - Disabled tools are removed from that session's tool list and a call that
     still arrives is refused with a message naming the composer control.
   - State is stored in
-    `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/conversation-tools.json`
-    (override with `DSH_MCP_MANAGER_CONVERSATIONS`); a damaged or missing file
+    `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/conversation-tools.json`
+    (override with `DSH_MCP_AND_TOOLS_MANAGER_CONVERSATIONS`); a damaged or missing file
     reads as "nothing disabled".
-  - New host routes `GET /mcp-manager-plus/conversation?session=<id>` and
-    `POST /mcp-manager-plus/conversation`; the browser half registers a compact
+  - New host routes `GET /mcp-and-tools-manager/conversation?session=<id>` and
+    `POST /mcp-and-tools-manager/conversation`; the browser half registers a compact
     control in the `conversation.input.left` composer seat and portals the panel
     to the document body.
   - New tests cover storage normalization, server and tool toggles, the guard
@@ -286,7 +297,7 @@ history was kept.
     readable and 0 tools falls back; no field added when there are tools; a
     disabled row reports no connection problem; plus the client-side state
     mapping, the check-mark condition and the empty-state copy. The tests inject
-    a fake bridge module through `DSH_MCP_MANAGER_STATUS_MODULE`, so they do not
+    a fake bridge module through `DSH_MCP_AND_TOOLS_MANAGER_STATUS_MODULE`, so they do not
     depend on a package actually installed on the machine.
 - **The row preview tool dropped the `style` object** (dev script
   `tools/preview-row.mjs` only): serializing the JSX tree skipped
@@ -309,12 +320,12 @@ history was kept.
     ("All projects" / "Bound to N project(s)"), and expanding a server shows a
     binding summary as well; clicking an existing binding again pre-fills the
     current paths, and edits take effect as soon as they are saved;
-  - New host route `POST /mcp-manager-plus/bind`; the inventory projection
+  - New host route `POST /mcp-and-tools-manager/bind`; the inventory projection
     carries `binding: { paths, restricted }` for each server and also returns the
     binding file path `bindingsPath`;
   - Binding data is written to
-    `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/bindings.json`
-    (point it elsewhere with the `DSH_MCP_MANAGER_BINDINGS` environment
+    `$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/bindings.json`
+    (point it elsewhere with the `DSH_MCP_AND_TOOLS_MANAGER_BINDINGS` environment
     variable). **Deliberately not written into the patch layer**: that layer
     decides the running plugin tree, so writing bindings into it would mean
     re-orchestrating the whole tree and remounting every MCP connection on each
@@ -627,6 +638,7 @@ First public release.
   real profile; plus helper scripts for e2e import, round-trip checks and icon
   previews
 
+[0.7.0]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.21...v0.7.0
 [0.6.21]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.20...v0.6.21
 [0.6.20]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.19...v0.6.20
 [0.6.19]: https://github.com/Archmonger/dsh-mcp-and-tools-manager/compare/v0.6.18...v0.6.19

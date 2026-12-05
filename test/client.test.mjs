@@ -121,7 +121,7 @@ function loadClientBundle(options = {}) {
   const windowStub = {
     __ModuleLoader__: {
       load(spec) {
-        assert.equal(spec.id, 'dsh-mcp-manager-plus', 'the bundle must register under the package id');
+        assert.equal(spec.id, 'dsh-mcp-and-tools-manager', 'the bundle must register under the package id');
         assert.equal(typeof spec.factory, 'function');
         captured = spec.factory(seededRequire);
       },
@@ -237,7 +237,7 @@ function loadClientBundle(options = {}) {
 
 test('the bundle registers a factory under the package id', () => {
   const { exports } = loadClientBundle();
-  assert.equal(exports.name, 'dsh-mcp-manager-plus');
+  assert.equal(exports.name, 'dsh-mcp-and-tools-manager');
   assert.equal(typeof exports.apply, 'function');
   // Both services are hard dependencies. Without `slots`, the settings page
   // never registers; without `locale`, every label renders as its raw key.
@@ -314,13 +314,13 @@ test('the page label follows the active locale', () => {
   // what the locale service and the label thunk both read.
   const section = registrations.find((entry) => entry.options?.name === 'settings.section');
   assert.equal(section.options.label(), 'MCP and Tools');
-  assert.equal(exports.name, 'dsh-mcp-manager-plus');
+  assert.equal(exports.name, 'dsh-mcp-and-tools-manager');
 });
 
 test('the composer tool control opens the right-sidebar tools tab', () => {
   const { registrations, tabs, openedTabs } = loadClientBundle();
   assert.equal(tabs.length, 1, 'the plugin must register one sidebar tab type');
-  assert.equal(tabs[0].id, 'dsh-mcp-manager-plus');
+  assert.equal(tabs[0].id, 'dsh-mcp-and-tools-manager');
   assert.equal(tabs[0].kind, 'mcp-tools');
   assert.equal(tabs[0].priority, 'extension');
   assert.equal(typeof tabs[0].title, 'function');
@@ -330,8 +330,8 @@ test('the composer tool control opens the right-sidebar tools tab', () => {
     (entry) => entry.options?.name === 'sidebar.right.pane.tab',
   );
   assert.ok(body, 'the tab body must register into sidebar.right.pane.tab');
-  assert.equal(body.options.key, 'dsh-mcp-manager-plus');
-  assert.equal(body.options.locale, 'dsh-mcp-manager-plus');
+  assert.equal(body.options.key, 'dsh-mcp-and-tools-manager');
+  assert.equal(body.options.locale, 'dsh-mcp-and-tools-manager');
   assert.equal(typeof body.component, 'function');
 
   const composer = registrations.find(
@@ -339,7 +339,7 @@ test('the composer tool control opens the right-sidebar tools tab', () => {
   );
   assert.ok(composer, 'the tools control must register into conversation.input.left');
   assert.equal(composer.options.id, 'mcp-tools', 'list slots require an id of their own');
-  assert.equal(composer.options.locale, 'dsh-mcp-manager-plus');
+  assert.equal(composer.options.locale, 'dsh-mcp-and-tools-manager');
   assert.equal(typeof composer.component, 'function');
   const injected = composer.options.inject('conv-1');
   assert.equal(injected.sessionId, 'conv-1');
@@ -352,7 +352,7 @@ test('the dictionaries are registered for both shipped locales', () => {
   const { registrations } = loadClientBundle();
   const dict = registrations.find((entry) => entry.dictionary !== undefined);
   assert.ok(dict, 'the bundle must register its dictionaries');
-  assert.equal(dict.dictionary.ns, 'dsh-mcp-manager-plus');
+  assert.equal(dict.dictionary.ns, 'dsh-mcp-and-tools-manager');
   assert.equal(dict.dictionary.dicts.zh.nav, 'MCP and Tools');
   assert.equal(dict.dictionary.dicts.en.nav, 'MCP and Tools');
   assert.equal(
@@ -383,7 +383,7 @@ test('the project-defaults dialog has separate enable and disable lists', () => 
 test('the stylesheet is injected once and scoped to this plugin', () => {
   const { styles } = loadClientBundle();
   assert.equal(styles.length, 1);
-  assert.equal(styles[0].id, 'dsh-mcp-manager-plus-styles');
+  assert.equal(styles[0].id, 'dsh-mcp-and-tools-manager-styles');
   assert.match(styles[0].textContent, /\.mcpmp-root/);
   // Every colour comes from a theme token, so the page follows light/dark.
   const literals = styles[0].textContent.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
@@ -536,7 +536,7 @@ test('serverToJson produces a standard mcpServers document', async () => {
   // Exercise the serializer by rendering the dialog through a stub React, so a
   // field it forgets to emit shows up here rather than in the browser.
   const { exports } = loadClientBundle();
-  assert.equal(exports.name, 'dsh-mcp-manager-plus');
+  assert.equal(exports.name, 'dsh-mcp-and-tools-manager');
   const source = readFileSync(bundlePath, 'utf8');
   const body = /function serverToJson\(server\) \{([\s\S]*?)\n    \}/.exec(source)?.[1];
   assert.ok(body, 'serverToJson must be present');

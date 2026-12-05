@@ -64,7 +64,7 @@ const rows = [
   ['Plugins', false],
   ['Agent presets', false],
   ['Archived sessions', false],
-  ['MCP Manager', true],
+  ['MCP and Tools', true],
   ['Plugin marketplace', false],
   ['Jet Hub', false],
 ];
@@ -92,7 +92,7 @@ const html = `<!doctype html>
   .navLabel{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <h1>Settings sidebar icon override preview</h1>
-<p class="sub">The “MCP Manager” row should be marked by the plugin and swapped for the chain icon; the other rows keep the shell’s original icons.
+<p class="sub">The “MCP and Tools” row should be marked by the plugin and swapped for the chain icon; the other rows keep the shell’s original icons.
 Left is the light theme, right is the dark theme — icon color comes from the row text color, so it should follow the theme.</p>
 <div class="wrap">
   ${['', 'dark'].map((theme) => `

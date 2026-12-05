@@ -49,12 +49,12 @@ async function bootReal(loaderEntries, extraServices = {}) {
     },
   };
   plugin.apply(ctx);
-  const route = routes.find((entry) => entry.path === '/mcp-manager-plus');
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
   assert.ok(route);
   return async function request(method, path, body) {
     const req = {
       method,
-      url: `/mcp-manager-plus${path}`,
+      url: `/mcp-and-tools-manager${path}`,
       socket: { remoteAddress: '127.0.0.1' },
       async *[Symbol.asyncIterator]() {
         if (body !== undefined) yield Buffer.from(JSON.stringify(body), 'utf8');
@@ -256,13 +256,13 @@ async function withStatusModule(fixture, body) {
   const dir = mkdtempSync(join(tmpdir(), 'mcp-manager-status-'));
   const modulePath = join(dir, 'status-fixture.mjs');
   writeFileSync(modulePath, fixture);
-  const previous = process.env.DSH_MCP_MANAGER_STATUS_MODULE;
-  process.env.DSH_MCP_MANAGER_STATUS_MODULE = modulePath;
+  const previous = process.env.DSH_MCP_AND_TOOLS_MANAGER_STATUS_MODULE;
+  process.env.DSH_MCP_AND_TOOLS_MANAGER_STATUS_MODULE = modulePath;
   try {
     await body();
   } finally {
-    if (previous === undefined) delete process.env.DSH_MCP_MANAGER_STATUS_MODULE;
-    else process.env.DSH_MCP_MANAGER_STATUS_MODULE = previous;
+    if (previous === undefined) delete process.env.DSH_MCP_AND_TOOLS_MANAGER_STATUS_MODULE;
+    else process.env.DSH_MCP_AND_TOOLS_MANAGER_STATUS_MODULE = previous;
     rmSync(dir, { recursive: true, force: true });
   }
 }

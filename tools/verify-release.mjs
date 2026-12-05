@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const NAME = 'dsh-mcp-manager-plus';
+const NAME = 'dsh-mcp-and-tools-manager';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';

@@ -1,4 +1,4 @@
-# dsh-mcp-manager-plus
+# dsh-mcp-and-tools-manager
 
 [Changelog](CHANGELOG.md)
 
@@ -47,7 +47,7 @@ DSH itself needs Node.js >= 24.2.0 and Git >= 2.31.0.
 ### Option 1: one-click install from the plugin market
 
 If you have [dshmarket](https://github.com/dsh-market/dsh-market) installed,
-open **Settings → Plugin market**, search for `dsh-mcp-manager-plus`, and click
+open **Settings → Plugin market**, search for `dsh-mcp-and-tools-manager`, and click
 install.
 
 ### Option 2: command line
@@ -57,7 +57,7 @@ profile; substitute your own profile name as needed):
 
 ```sh
 # npm package (available once published)
-dsh plugin --profile web add dsh-mcp-manager-plus
+dsh plugin --profile web add dsh-mcp-and-tools-manager
 
 # GitHub repository
 dsh plugin --profile web add https://github.com/Archmonger/dsh-mcp-and-tools-manager.git
@@ -86,8 +86,8 @@ If the page does not show up, check in this order:
 
 ```sh
 dsh plugin --profile web ls                          # list installed plugins
-dsh plugin --profile web add dsh-mcp-manager-plus    # update (re-adding installs the latest)
-dsh plugin --profile web remove dsh-mcp-manager-plus # uninstall
+dsh plugin --profile web add dsh-mcp-and-tools-manager    # update (re-adding installs the latest)
+dsh plugin --profile web remove dsh-mcp-and-tools-manager # uninstall
 ```
 
 With the plugin market installed, updates can also be done with one click on
@@ -335,10 +335,10 @@ Matching rules (`pathKey` / `isWithin` in `lib/index.js`):
 Bindings live in **this plugin's own file**, not in the patch layer:
 
 ```
-$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/bindings.json
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/bindings.json
 ```
 
-(override with the `DSH_MCP_MANAGER_BINDINGS` environment variable). Keeping them
+(override with the `DSH_MCP_AND_TOOLS_MANAGER_BINDINGS` environment variable). Keeping them
 out of the patch layer is deliberate: that layer composes the running plugin
 tree, so a binding written there would remount every MCP connection on each
 edit. Bindings are just plugin data, and an edit applies immediately in the
@@ -395,17 +395,17 @@ switch. That page also lists the synthetic **deepseek-harness** row, so core
 harness tools and tools from other plugins can be given a default there too. Turning it off hides that tool from every conversation and refuses calls
 to it, without disabling its server. A conversation can opt back in from the
 **Modify Tools** tab, as described above. The settings switch writes
-immediately through `POST /mcp-manager-plus/tool-default`; the **Toggle All**
+immediately through `POST /mcp-and-tools-manager/tool-default`; the **Toggle All**
 button in a server's tools header flips every tool default on that server in one
 request (`{ server, enabled }`).
 
 Defaults live in this plugin's data directory:
 
 ```
-$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/tool-defaults.json
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/tool-defaults.json
 ```
 
-(override with `DSH_MCP_MANAGER_TOOL_DEFAULTS`). The file lists the full tool
+(override with `DSH_MCP_AND_TOOLS_MANAGER_TOOL_DEFAULTS`). The file lists the full tool
 names that are off by default; a damaged or missing file reads as "everything on
 by default". The per-conversation file keeps an `enabled` list of default-off
 tools that the conversation turned back on, so the two files never need to be
@@ -420,10 +420,10 @@ switch.
 State lives beside the binding table, in this plugin's own data directory:
 
 ```
-$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-manager-plus/conversation-tools.json
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/conversation-tools.json
 ```
 
-(override with the `DSH_MCP_MANAGER_CONVERSATIONS` environment variable). A
+(override with the `DSH_MCP_AND_TOOLS_MANAGER_CONVERSATIONS` environment variable). A
 damaged or missing file reads as "nothing disabled". The key is the session id,
 so a subagent session has its own switches rather than inheriting the parent
 conversation's.

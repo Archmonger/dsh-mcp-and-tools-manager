@@ -66,6 +66,13 @@ async function boot(seed = SEED, options = {}) {
   const toolSchemas = options.tools ?? [];
   const services = options.services ?? {};
   const loaderEntries = options.loaderEntries ?? [];
+  if (options.legacyData !== undefined) {
+    const legacyDir = join(dir, 'plugin-data', 'dsh-mcp-manager-plus');
+    mkdirSync(legacyDir, { recursive: true });
+    for (const [file, body] of Object.entries(options.legacyData)) {
+      writeFileSync(join(legacyDir, file), body);
+    }
+  }
   // Enforcement seams: the guard the plugin installs, and the events it listens
   // for. Both are read back by the binding tests.
   const guards = [];
@@ -132,12 +139,12 @@ async function boot(seed = SEED, options = {}) {
   };
 
   plugin.apply(ctx);
-  const route = routes.find((entry) => entry.path === '/mcp-manager-plus');
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
   assert.ok(route, 'the management route must be registered');
 
   /** Issue one request through the real handler. */
   async function request(method, path, body) {
-    const url = `/mcp-manager-plus${path}`;
+    const url = `/mcp-and-tools-manager${path}`;
     const req = {
       method,
       url,
@@ -231,14 +238,14 @@ test('rejects a non-loopback caller', async () => {
     },
   };
   plugin.apply(ctx);
-  const route = routes.find((entry) => entry.path === '/mcp-manager-plus');
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
   try {
     let status = 0;
     let payload = '';
     await route.handler(
       {
         method: 'GET',
-        url: '/mcp-manager-plus/servers',
+        url: '/mcp-and-tools-manager/servers',
         socket: { remoteAddress: '10.1.2.3' },
         async *[Symbol.asyncIterator]() {},
       },
@@ -452,13 +459,13 @@ test('a built-in provider service is listed read-only beside the servers', async
     },
   };
   plugin.apply(ctx);
-  const route = routes.find((entry) => entry.path === '/mcp-manager-plus');
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
   try {
     let payload = '';
     await route.handler(
       {
         method: 'GET',
-        url: '/mcp-manager-plus/servers',
+        url: '/mcp-and-tools-manager/servers',
         socket: { remoteAddress: '127.0.0.1' },
         async *[Symbol.asyncIterator]() {},
       },
@@ -537,11 +544,11 @@ test('a bundle-provided row is listed read-only and togglable', async () => {
     },
   };
   plugin.apply(ctx);
-  const route = routes.find((entry) => entry.path === '/mcp-manager-plus');
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
   async function request(method, path, body) {
     const req = {
       method,
-      url: `/mcp-manager-plus${path}`,
+      url: `/mcp-and-tools-manager${path}`,
       socket: { remoteAddress: '127.0.0.1' },
       async *[Symbol.asyncIterator]() {
         if (body !== undefined) yield Buffer.from(JSON.stringify(body), 'utf8');
@@ -907,6 +914,21 @@ test('a js-yaml without the custom-type API no longer breaks the panel', async (
   }
 });
 
+test('the pre-rename plugin-data directory is copied into the new one', async () => {
+  const legacyBindings = JSON.stringify({
+    version: 1,
+    servers: { dbx: { paths: ['/home/me/work'], disabledPaths: [] } },
+  });
+  const app = await boot(null, { legacyData: { 'bindings.json': legacyBindings } });
+  try {
+    const migrated = JSON.parse(readFileSync(bindingsPath(app.dir), 'utf8'));
+    assert.deepEqual(migrated.servers.dbx.paths, ['/home/me/work']);
+    assert.deepEqual(migrated.servers.dbx.disabledPaths, []);
+  } finally {
+    app.dispose();
+  }
+});
+
 // ── project bindings ────────────────────────────────────────────────────────
 //
 // A binding is this plugin's own durable data, so it must never be written into
@@ -915,17 +937,17 @@ test('a js-yaml without the custom-type API no longer breaks the panel', async (
 
 /** The binding file's path inside a boot's temporary profile. */
 function bindingsPath(dir) {
-  return join(dir, 'plugin-data', 'dsh-mcp-manager-plus', 'bindings.json');
+  return join(dir, 'plugin-data', 'dsh-mcp-and-tools-manager', 'bindings.json');
 }
 
 /** The per-conversation tool table's path inside a boot's temporary profile. */
 function conversationsPath(dir) {
-  return join(dir, 'plugin-data', 'dsh-mcp-manager-plus', 'conversation-tools.json');
+  return join(dir, 'plugin-data', 'dsh-mcp-and-tools-manager', 'conversation-tools.json');
 }
 
 /** The global tool-default table's path inside a boot's temporary profile. */
 function toolDefaultsPath(dir) {
-  return join(dir, 'plugin-data', 'dsh-mcp-manager-plus', 'tool-defaults.json');
+  return join(dir, 'plugin-data', 'dsh-mcp-and-tools-manager', 'tool-defaults.json');
 }
 
 /**
@@ -1401,7 +1423,7 @@ test('claiming a message reconciles a project default before the step resolves t
 test('a damaged binding file reads as "no bindings" instead of breaking the page', async () => {
   const app = await boot();
   try {
-    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-manager-plus'), { recursive: true });
+    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-and-tools-manager'), { recursive: true });
     writeFileSync(bindingsPath(app.dir), '{ not json');
     const { status, body } = await app.request('GET', '/servers');
     assert.equal(status, 200);
@@ -1438,8 +1460,8 @@ test('an agent whose directory cannot be determined is left alone, like the guar
 test('every declared effect unwinds, including the binding guard and listeners', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
   try {
-    assert.ok(app.log.includes('dsh-mcp-manager-plus: conversation tools guard'));
-    assert.ok(app.log.includes('dsh-mcp-manager-plus: conversation tools scope'));
+    assert.ok(app.log.includes('dsh-mcp-and-tools-manager: conversation tools guard'));
+    assert.ok(app.log.includes('dsh-mcp-and-tools-manager: conversation tools scope'));
     app.dispose();
     assert.equal(app.guards.length, 0, 'the guard must be withdrawn on unload');
     assert.equal((app.listeners.get('agent/created') ?? []).length, 0);
@@ -1833,7 +1855,7 @@ test('the conversation endpoints reject a missing session, an unknown server and
 test('a damaged conversation file reads as "nothing disabled" instead of breaking the panel', async () => {
   const app = await boot(SEED, { tools: [{ name: 'mcp__dbx__query' }] });
   try {
-    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-manager-plus'), { recursive: true });
+    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-and-tools-manager'), { recursive: true });
     writeFileSync(conversationsPath(app.dir), '{ not json');
     const { status, body } = await app.request('GET', '/conversation?session=conv-1');
     assert.equal(status, 200);
@@ -1852,7 +1874,7 @@ test('a hand-written shorthand conversation map is normalized on read', async ()
     tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
   });
   try {
-    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-manager-plus'), { recursive: true });
+    mkdirSync(join(app.dir, 'plugin-data', 'dsh-mcp-and-tools-manager'), { recursive: true });
     writeFileSync(
       conversationsPath(app.dir),
       JSON.stringify({

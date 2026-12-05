@@ -118,7 +118,7 @@ const candidates = [
 
 let html = `<!doctype html>
 <meta charset="utf-8">
-<title>“MCP Manager” icon candidates</title>
+<title>“MCP and Tools” icon candidates</title>
 <style>
   body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;padding:28px;background:#f6f7f9;color:#1b1d21}
   h1{font-size:18px;margin:0 0 4px}
@@ -130,7 +130,7 @@ let html = `<!doctype html>
   .nm{padding:7px 12px 11px;font:11px/1.5 ui-monospace,Consolas,monospace;color:#7a7f88;word-break:break-all}
   svg{flex:none}
 </style>
-<h1>“MCP Manager” icon candidates (${candidates.length} total)</h1>
+<h1>“MCP and Tools” icon candidates (${candidates.length} total)</h1>
 <p class="sub">The top half shows the light theme, the bottom half the dark theme. Icon names sit at the bottom of each card.</p>
 <div class="grid">`;
 
@@ -140,8 +140,8 @@ for (const [name, label] of candidates) {
     ? '<em style="color:#c0392b">Unresolved</em>'
     : `<svg width="16" height="16" viewBox="${icon.viewBox}" fill="none" color="currentColor">${icon.body}</svg>`;
   html += `<div class="card">
-    <div class="row">${svg}<span>MCP Manager</span></div>
-    <div class="dark" style="color:#f2f3f5">${svg.replace(/currentColor/g, 'currentColor')}<span>MCP Manager</span></div>
+    <div class="row">${svg}<span>MCP and Tools</span></div>
+    <div class="dark" style="color:#f2f3f5">${svg.replace(/currentColor/g, 'currentColor')}<span>MCP and Tools</span></div>
     <div class="nm">${label}<br>${name}</div>
   </div>`;
 }

@@ -65,7 +65,7 @@ function makeContext() {
       const chunks = [];
       const req = {
         method,
-        url: `/mcp-manager-plus${path}`,
+        url: `/mcp-and-tools-manager${path}`,
         socket: { remoteAddress: '127.0.0.1' },
         async *[Symbol.asyncIterator]() {
           if (body !== undefined) chunks.push(Buffer.from(JSON.stringify(body)));
