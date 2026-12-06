@@ -366,11 +366,15 @@ test('the dictionaries are registered for both shipped locales', () => {
     Object.keys(dict.dictionary.dicts.en).sort(),
   );
   assert.match(dict.dictionary.dicts.en.bindHint, /Enable wins/);
-  assert.match(dict.dictionary.dicts.en.bindEnableLabel, /Enable by default/);
-  assert.match(dict.dictionary.dicts.en.bindDisableLabel, /Disable by default/);
+  assert.equal(dict.dictionary.dicts.en.bindTitle, 'Auto-enable tools per workspace');
+  assert.match(dict.dictionary.dicts.en.bindEnableLabel, /Auto-enable/);
+  assert.match(dict.dictionary.dicts.en.bindDisableLabel, /Auto-disable/);
+  assert.equal(dict.dictionary.dicts.en.bindScopeEnable, 'Automatically enabled in {n} project(s)');
+  assert.equal(dict.dictionary.dicts.en.bindScopeDisable, 'Automatically disabled in {n} project(s)');
+  assert.equal(dict.dictionary.dicts.en.toolCount, '{enabled} of {total} tools');
 });
 
-test('the project-defaults dialog has separate enable and disable lists', () => {
+test('the auto-enable dialog has separate enable and disable lists', () => {
   const code = stripComments(readFileSync(bundlePath, 'utf8'));
   assert.match(code, /disabledPaths: lines\(disableText\)/);
   assert.match(code, /id: 'mcpmp-bind-enable'/);
@@ -714,6 +718,16 @@ test('the binding state sits immediately after the tool count', () => {
     'binding state must follow the tool count, where the source chip used to be',
   );
   assert.ok(order[2] < order[3], 'the source tag must come last, and only for non-user rows');
+  assert.match(
+    meta,
+    /t\('toolCount', \{ enabled: enabledTools, total: tools\.length \}\)/,
+    'the main settings row must show enabled-of-total tools',
+  );
+  assert.match(
+    stripComments(source),
+    /var enabledTools =\s*server\.enabled === false\s*\? 0\s*:\s*tools\.filter\(function \(tool\) \{\s*return tool\.defaultOff !== true;/,
+    'a disabled server must report zero enabled tools',
+  );
   assert.match(
     meta,
     /bindingLabel\s*\?\s*h\(\s*'span',\s*\{\s*className: 'mcpmp-tag mcpmp-tag-bound'/,

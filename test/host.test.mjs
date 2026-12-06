@@ -1124,7 +1124,7 @@ test('a project disable path turns every tool off by default, and a conversation
 
     assert.match(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\archive') }),
-      /off by default for this project/i,
+      /off by default for this workspace/i,
     );
     assert.equal(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alpha') }),
@@ -1156,7 +1156,7 @@ test('a project disable path turns every tool off by default, and a conversation
     );
     assert.match(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\archive', 'agent-2') }),
-      /off by default for this project/i,
+      /off by default for this workspace/i,
       'another conversation stays off',
     );
 
@@ -1191,7 +1191,7 @@ test('an enable path wins over a disable path when both match', async () => {
     );
     assert.match(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\beta') }),
-      /off by default for this project/i,
+      /off by default for this workspace/i,
     );
     assert.equal(
       guard({ name: 'mcp__dbx__query', agent: fakeAgent('/tmp/other') }),
