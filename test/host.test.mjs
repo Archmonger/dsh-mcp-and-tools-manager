@@ -11,17 +11,15 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveEntryYaml, yamlResolutionAnchors } from '../lib/yaml.js';
+import { resolvePackage, loadPackage } from './support.mjs';
 
-const dshHome = process.env.DSH_HOME ?? join(process.env.USERPROFILE ?? '', '.dsh');
-const profileRequire = createRequire(join(dshHome, 'profiles', 'web', 'package.json'));
-const yaml = profileRequire('js-yaml');
-const yamlPath = profileRequire.resolve('js-yaml');
+const yaml = loadPackage('js-yaml');
+const yamlPath = resolvePackage('js-yaml');
 
 const plugin = await import('../lib/index.js');
 
@@ -64,6 +62,7 @@ async function boot(seed = SEED, options = {}) {
   const cleanups = [];
   const log = [];
   const toolSchemas = options.tools ?? [];
+  const toolsApi = options.toolsApi ?? 'getAll';
   const services = options.services ?? {};
   const loaderEntries = options.loaderEntries ?? [];
   if (options.legacyData !== undefined) {
@@ -82,7 +81,9 @@ async function boot(seed = SEED, options = {}) {
     get(name) {
       if (name === 'tools') {
         return {
-          schemas: () => toolSchemas,
+          ...(toolsApi === 'schemas'
+            ? { schemas: () => toolSchemas }
+            : { getAll: () => toolSchemas }),
           guard: (guard) => {
             guards.push(guard);
             return () => {
@@ -431,7 +432,7 @@ test('a built-in provider service is listed read-only beside the servers', async
     get(name) {
       if (name === 'tools') {
         return {
-          schemas: () => [
+          getAll: () => [
             { name: 'computer_use_get_app_state', description: 'Read the app state' },
             { name: 'computer_use_click', description: 'Click a point' },
             { name: 'unrelated_tool', description: 'Not part of the provider' },
@@ -499,7 +500,7 @@ test('a bundle-provided row is listed read-only and togglable', async () => {
     get(name) {
       if (name === 'tools') {
         return {
-          schemas: () => [
+          getAll: () => [
             { name: 'mcp__shared__ping', description: 'Ping' },
             { name: 'mcp__shared__pong', description: 'Pong' },
           ],
@@ -1080,6 +1081,26 @@ test('project defaults never hide a bound server outside its projects', async ()
       'a subdirectory is allowed, and path comparison is case-insensitive on Windows',
     );
     assert.equal(guard({ name: 'mcp__dbx__query', agent: fakeAgent('E:\\work\\alphabeta') }), undefined);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('older harnesses exposing only tools.schemas() still report their tools', async () => {
+  const app = await boot(SEED, {
+    toolsApi: 'schemas',
+    tools: [{ name: 'mcp__dbx__query' }, { name: 'mcp__dbx__tables' }],
+  });
+  try {
+    const { status, body } = await app.request('GET', '/servers');
+    assert.equal(status, 200);
+    const dbx = body.servers.find((server) => server.serverName === 'dbx');
+    assert.ok(dbx, 'the dbx server must be listed');
+    assert.equal(dbx.live.toolCount, 2);
+    assert.deepEqual(
+      dbx.live.tools.map((tool) => tool.fullName),
+      ['mcp__dbx__query', 'mcp__dbx__tables'],
+    );
   } finally {
     app.dispose();
   }

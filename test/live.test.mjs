@@ -13,12 +13,28 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const dshHome = process.env.DSH_HOME ?? join(process.env.USERPROFILE ?? '', '.dsh');
-const profileDir = join(dshHome, 'profiles', 'web');
+const dshHome = process.env.DSH_HOME ?? join(process.env.HOME ?? process.env.USERPROFILE ?? '', '.dsh');
+
+/**
+ * The smoke checks need a profile that actually has MCP rows. DSH 0.2.3 moved
+ * this machine's servers into the desktop profile, so prefer whichever profile
+ * carries them instead of assuming `web`.
+ */
+function profileHasServers(dir) {
+  try {
+    return /serverName:/u.test(readFileSync(join(dir, 'cordis.patch.yml'), 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+const profileDir =
+  [join(dshHome, 'profiles', 'desktop'), join(dshHome, 'profiles', 'web')].find(profileHasServers) ??
+  join(dshHome, 'profiles', 'web');
 const patchPath = join(profileDir, 'cordis.patch.yml');
 
 const hasProfile = existsSync(join(profileDir, 'package.json'));
@@ -158,7 +174,7 @@ test('the servers this machine configured are all visible, with secrets masked',
 
 test('live tool names are reported raw, and mount state follows the fiber', { skip: !hasProfile }, async () => {
   const tools = {
-    schemas: () => [
+    getAll: () => [
       { name: 'mcp__dbx__dbx_list_connections', description: 'List connections' },
       { name: 'mcp__dbx__dbx_open_table', description: 'Open a table' },
       { name: 'mcp__other__ping', description: 'Ping' },
@@ -333,7 +349,7 @@ test('an active row with no tools and no bridge status is reported as unverified
 });
 
 test('an active row with tools says nothing about a connection it cannot see', { skip: !hasProfile }, async () => {
-  const tools = { schemas: () => [{ name: 'mcp__dbx__dbx_ping', description: 'Ping' }] };
+  const tools = { getAll: () => [{ name: 'mcp__dbx__dbx_ping', description: 'Ping' }] };
   const { request, dir } = await bootSynthetic(DBX_PATCH, [DBX_ENTRY], { tools });
   try {
     const { body } = await request('GET', '/servers');

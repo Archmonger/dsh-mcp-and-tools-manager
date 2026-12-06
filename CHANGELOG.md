@@ -7,6 +7,19 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.1] - 2026-12-06
+
+### Fixed
+
+- Tool inventory and tool-name enforcement work again on DSH 0.2.3. That
+  release removed `ToolsService.schemas()`, which the plugin used as its only
+  catalog source, so every server reported zero tools and restrictions lost
+  their names. The plugin now reads `tools.getAll()` when `schemas()` is
+  unavailable and keeps the old path for earlier harnesses.
+- `Authorization` and `Auth-Token` config values are masked on the settings
+  page like other credentials, so a streamable-HTTP server's bearer token no
+  longer travels to the browser in the clear.
+
 ## [0.7.0] - 2026-12-04
 
 ### Changed

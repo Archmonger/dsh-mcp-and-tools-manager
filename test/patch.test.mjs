@@ -3,15 +3,16 @@
  *   node --test test/patch.test.mjs
  *
  * The module is deliberately dependency-light (node:fs plus an injected
- * js-yaml), so these tests load the same js-yaml the profile hoists.
+ * js-yaml), so these tests load js-yaml from whichever harness profile
+ * provides it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadPackage } from './support.mjs';
 import {
   MCP_CLIENT_PACKAGE,
   appendBlock,
@@ -35,13 +36,10 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Load `js-yaml` the way the plugin does at runtime: from the harness home's
- * profile, which is where the loader's own include plugin resolves it. A
- * `DSH_HOME` override (or the default `~/.dsh`) is the same search anchor.
+ * DSH 0.2.3 stopped hoisting `js-yaml` into `profiles/web`, so load it from
+ * whichever profile (or this repository) still provides it.
  */
-const dshHome = process.env.DSH_HOME ?? join(process.env.USERPROFILE ?? '', '.dsh');
-const profileRequire = createRequire(join(dshHome, 'profiles', 'web', 'package.json'));
-const yaml = profileRequire('js-yaml');
+const yaml = loadPackage('js-yaml');
 
 /** The entry-list dialect: `!!js` scalars become expression nodes. */
 const jsExpr = new yaml.Type('tag:yaml.org,2002:js', {
