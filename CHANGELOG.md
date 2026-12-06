@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.2] - 2026-12-06
+
+### Fixed
+
+- The `Built-in` tag in the tools sidebar no longer wraps onto two lines and
+  overlaps the tool count when the sidebar is narrow. Tags are now non-shrinking
+  and single-line.
+
 ## [0.7.1] - 2026-12-06
 
 ### Fixed

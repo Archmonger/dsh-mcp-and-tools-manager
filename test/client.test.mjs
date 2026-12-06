@@ -926,6 +926,11 @@ test('the sidebar server summary shows a tool ratio and a Toggle All button', ()
     /\.mcpmp-tool-row \.mcpmp-tag\{margin-left:6px\}/,
     'the default-off tag needs breathing room after the tool name',
   );
+  assert.match(
+    code,
+    /\.mcpmp-tag\{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;/,
+    'tags must neither wrap nor shrink when the sidebar is narrow',
+  );
   assert.doesNotMatch(code, /className: 'mcpmp-row mcpmp-server-toggle'/, 'the old body row must be gone');
   assert.doesNotMatch(code, /ctxEnableServer/, 'the old checkbox label must be gone');
   assert.doesNotMatch(
