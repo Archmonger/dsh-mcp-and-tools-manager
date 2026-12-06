@@ -714,6 +714,11 @@ test('the binding state sits immediately after the tool count', () => {
     'binding state must follow the tool count, where the source chip used to be',
   );
   assert.ok(order[2] < order[3], 'the source tag must come last, and only for non-user rows');
+  assert.match(
+    meta,
+    /bindingLabel\s*\?\s*h\(\s*'span',\s*\{\s*className: 'mcpmp-tag mcpmp-tag-bound'/,
+    'an unbound server must not render an "All projects" badge',
+  );
 });
 
 test('the badge follows the bridge connection state, not the fiber phase alone', () => {

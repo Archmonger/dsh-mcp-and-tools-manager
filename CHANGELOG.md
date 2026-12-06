@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.3] - 2026-12-06
+
+### Changed
+
+- The main settings list no longer shows an `All projects` badge on servers
+  that have no project-scope override. Absence of a badge now means the server
+  applies everywhere; scoped servers still show their enable/disable summary.
+
 ## [0.7.2] - 2026-12-06
 
 ### Fixed
