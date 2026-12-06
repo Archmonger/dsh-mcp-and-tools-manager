@@ -369,8 +369,14 @@ test('the dictionaries are registered for both shipped locales', () => {
   assert.equal(dict.dictionary.dicts.en.bindTitle, 'Auto-enable tools per workspace');
   assert.match(dict.dictionary.dicts.en.bindEnableLabel, /Auto-enable/);
   assert.match(dict.dictionary.dicts.en.bindDisableLabel, /Auto-disable/);
-  assert.equal(dict.dictionary.dicts.en.bindScopeEnable, 'Automatically enabled in {n} project(s)');
-  assert.equal(dict.dictionary.dicts.en.bindScopeDisable, 'Automatically disabled in {n} project(s)');
+  assert.equal(
+    dict.dictionary.dicts.en.bindScopeEnable,
+    '{tools} tools auto-enabled in {projects} project(s)',
+  );
+  assert.equal(
+    dict.dictionary.dicts.en.bindScopeDisable,
+    '{tools} tools auto-disabled in {projects} project(s)',
+  );
   assert.equal(dict.dictionary.dicts.en.toolCount, '{enabled} of {total} tools');
 });
 
@@ -727,6 +733,11 @@ test('the binding state sits immediately after the tool count', () => {
     stripComments(source),
     /var enabledTools =\s*server\.enabled === false\s*\? 0\s*:\s*tools\.filter\(function \(tool\) \{\s*return tool\.defaultOff !== true;/,
     'a disabled server must report zero enabled tools',
+  );
+  assert.match(
+    stripComments(source),
+    /bindingLabel = t\('bindScopeEnable', \{\s*tools: tools\.length,\s*projects: boundPaths\.length/,
+    'the auto-enable badge must count the tools it applies to',
   );
   assert.match(
     meta,

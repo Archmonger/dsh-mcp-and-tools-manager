@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.5] - 2026-12-06
+
+### Changed
+
+- Project-scope badges now include the affected tool count and read **N tools
+  auto-enabled in M project(s)** and **N tools auto-disabled in M project(s)**.
+
 ## [0.7.4] - 2026-12-06
 
 ### Changed
@@ -14,8 +21,6 @@ history was kept.
 - Renamed the project-defaults action and dialog to **Auto-enable tools per
   workspace**, with matching workspace wording in its enable/disable lists and
   status messages.
-- Project-scope badges now read **Automatically enabled in N project(s)** and
-  **Automatically disabled in N project(s)**.
 - Main settings rows now show an enabled-of-total tool count such as
   **2 of 2 tools** instead of only the total.
 
