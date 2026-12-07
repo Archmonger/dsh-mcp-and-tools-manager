@@ -6,6 +6,11 @@ English-only fork of
 [appthin/dsh-mcp-manager-plus](https://github.com/appthin/dsh-mcp-manager-plus):
 the interface, messages and documentation are all in English.
 
+**Install:** `dsh plugin --profile web add dsh-mcp-and-tools-manager`
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this
+repository and display its plugin information.
+
 An MCP server manager plugin for DeepSeek Harness: it adds an "MCP" page to the
 settings sidebar, where you can inspect, enable/disable, edit, restart, delete
 and add MCP servers — and **bind a server to specific project directories** so
