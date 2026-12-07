@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.6] - 2026-12-07
+
+### Removed
+
+- Main settings rows no longer show the **Auto-enable tools per workspace**
+  strip under each server. The server header still reports how many tools are
+  auto-enabled or auto-disabled across how many workspaces.
+
 ## [0.7.5] - 2026-12-06
 
 ### Changed
