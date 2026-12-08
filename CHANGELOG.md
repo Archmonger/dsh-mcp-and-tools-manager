@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.7] - 2026-12-07
+
+### Changed
+
+- README no longer describes the project as an English-only fork of
+  `appthin/dsh-mcp-manager-plus`; the plugin has diverged from that upstream
+  design.
+
 ## [0.7.6] - 2026-12-07
 
 ### Removed
