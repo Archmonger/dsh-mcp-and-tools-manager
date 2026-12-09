@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-and-tools-manager",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "MCP and tools manager settings page for DeepSeek Harness: list, enable, configure and add MCP servers from the browser, written durably to the profile's user patch layer.",
   "license": "MIT",
   "icon": "./icon.svg",
@@ -49,6 +49,9 @@
     "@deepseek-ai/dsh": {
       "optional": true
     }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.2 <0.3.0-0"
   },
   "dsh": {
     "bundle": {

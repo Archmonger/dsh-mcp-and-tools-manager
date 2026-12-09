@@ -42,7 +42,9 @@ paste a whole replacement block, and renaming is just changing the name.
 
 ## Installation
 
-**Requirements:** DSH >= 0.1.6-alpha.1 and < 0.3.0 (tested on 0.1.6-alpha.1, 0.2.0-rc.2 and 0.2.2-rc.1).
+**Requirements:** DSH >= 0.2.2-rc.2 and < 0.3.0. The management API relies on
+the harness web server's admission control (`auth: 'required'`), which landed in
+`0.2.2-rc.2`; older harnesses ignore it and would leave the route public.
 DSH itself needs Node.js >= 24.2.0 and Git >= 2.31.0.
 
 ### Option 1: one-click install from the plugin market
@@ -431,8 +433,11 @@ conversation's.
 
 ## Security model
 
-- **Loopback only.** The API lives on the same loopback web server; non-loopback
-  origins get a 403.
+- **Host admission, then loopback.** The route is registered with
+  `auth: 'required'`, so the harness web server's admission control rejects
+  unauthenticated or cross-origin callers before the handler runs; the
+  loopback check (non-loopback origins get a 403) is defense in depth, not the
+  only gate.
 - **Validate before writing.** Every candidate file is re-parsed as a
   top-level loader patch array; a parse failure refuses the write, so one bad
   edit cannot break the next boot.

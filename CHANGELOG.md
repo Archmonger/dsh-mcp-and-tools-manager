@@ -7,6 +7,23 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.8] - 2026-12-08
+
+### Security
+
+- The management API now registers with `auth: 'required'`, so the harness web
+  server's admission control rejects unauthenticated or cross-origin callers
+  before the handler runs. Previously the route was only guarded by a loopback
+  address check, which a malicious web page could still reach via the browser;
+  the loopback check is now defense in depth rather than the only gate.
+
+### Changed
+
+- Added an `engines.dsh` range (`>=0.2.2-rc.2 <0.3.0-0`). The admission control
+  the route now relies on landed in `0.2.2-rc.2`; on older harnesses the
+  `auth` declaration would be ignored and the route would be public again, so
+  the plugin no longer claims compatibility below that version.
+
 ## [0.7.7] - 2026-12-07
 
 ### Changed
