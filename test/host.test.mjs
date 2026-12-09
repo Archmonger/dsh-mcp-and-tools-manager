@@ -266,6 +266,42 @@ test('rejects a non-loopback caller', async () => {
   }
 });
 
+test('the management route opts into host admission with auth:required', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mcp-manager-auth-'));
+  const patchPath = join(dir, 'cordis.patch.yml');
+  writeFileSync(patchPath, '# header\n[]\n');
+  const routes = [];
+  const ctx = {
+    get(name) {
+      if (name === 'loader') {
+        return {
+          entries: () => [
+            { options: { id: 'include', name: 'cordis:include', config: { path: join(dir, 'cordis.yml') } } },
+          ],
+        };
+      }
+      return undefined;
+    },
+    effect(factory) {
+      return factory();
+    },
+    webServer: {
+      register(route) {
+        routes.push(route);
+        return () => {};
+      },
+    },
+  };
+  plugin.apply(ctx);
+  const route = routes.find((entry) => entry.path === '/mcp-and-tools-manager');
+  try {
+    assert.ok(route, 'the management route must be registered');
+    assert.equal(route.auth, 'required');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('creating a server appends a row and a re-read sees it', async () => {
   const app = await boot();
   try {
