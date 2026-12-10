@@ -908,8 +908,8 @@ test('the sidebar server summary shows a tool ratio and a Toggle All button', ()
   );
   assert.match(
     code,
-    /if \(allOn\) \{\s*tools\.forEach\(function \(tool\) \{\s*next\.push\(tool\.fullName\);/,
-    'turning all off must stage every tool as disabled',
+    /if \(allOn\) \{\s*tools\.forEach\(function \(tool\) \{\s*if \(tool\.defaultOff !== true\) next\.push\(tool\.fullName\);/,
+    'turning all off must stage every non-default-off tool as disabled',
   );
   assert.match(
     code,
@@ -967,5 +967,80 @@ test('the sidebar server summary shows a tool ratio and a Toggle All button', ()
     code,
     /className: 'mcpmp-row', key: 'server-toggle'/,
     'the server row must not be a checkbox label anymore',
+  );
+});
+
+test('the sidebar toolbar can apply the configured defaults', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(code, /function applyDefaults\(\) \{/, 'the panel must expose an Apply defaults action');
+  assert.match(
+    code,
+    /api\('conversation', \{ sessionId: String\(sessionId\), reset: true \}\)/,
+    'Apply defaults must clear the conversation through the host reset route',
+  );
+  assert.match(
+    code,
+    /var hasOverrides =\s*savedServers\.length > 0 \|\| savedTools\.length > 0 \|\| savedEnabled\.length > 0;/,
+    'the action must stay available while the saved conversation has overrides',
+  );
+  assert.match(
+    code,
+    /disabled: \(!dirty && !hasOverrides\) \|\| saving,/,
+    'Apply defaults must be disabled when there is nothing to clear',
+  );
+  assert.match(
+    code,
+    /title: t\('ctxApplyDefaultsHint'\),\s*onClick: applyDefaults,/,
+    'the button must explain what it clears and call the reset action',
+  );
+  assert.match(code, /ctxApplyDefaults: 'Apply defaults'/, 'the button label must be registered');
+  assert.match(
+    code,
+    /ctxApplyDefaultsHint:\s*"Clear this conversation's tool overrides and follow the defaults from MCP and Tools\."/,
+    'the tooltip must describe the reset',
+  );
+});
+
+test('a tool row toggles itself and the toolbar stacks its actions', () => {
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.doesNotMatch(
+    code,
+    /h\(\s*'label',\s*\{\s*className: 'mcpmp-row mcpmp-tool-row'/,
+    'the checkbox must not be nested in its own label (the browser double-toggles it)',
+  );
+  assert.match(
+    code,
+    /onChange: function \(event\) \{\s*toggleTool\(fullName, event\.target\.checked, defaultOff\);/,
+    'the checkbox must pass the new checked state straight through, not invert it',
+  );
+  assert.match(
+    code,
+    /tools\.forEach\(function \(tool, i\) \{[\s\S]*?onChange: function \(event\) \{\s*toggleTool\(fullName, event\.target\.checked, defaultOff\);/,
+    'each row must be built in its own function scope; a var loop captures the last tool',
+  );
+  assert.match(
+    code,
+    /if \(!enabled && !defaultOff\) next\.push\(fullName\);/,
+    'a default-off tool is disabled by clearing its enabled override, not by adding a redundant tools entry',
+  );
+  assert.match(
+    code,
+    /htmlFor: toolInputId/,
+    'the text label must point at the checkbox instead of wrapping it',
+  );
+  assert.match(
+    code,
+    /\.mcpmp-panel-toolbar\{display:flex;flex-direction:column;/,
+    'the summary and the action buttons must occupy separate lines',
+  );
+  assert.match(
+    code,
+    /\.mcpmp-panel-ratio\{text-align:right\}/,
+    'the toolbar ratio must be right-aligned',
+  );
+  assert.match(
+    code,
+    /\(dirty \? t\('ctxUnsaved'\) \+ ' - ' : ''\) \+\s*t\('ctxRatio'/,
+    'the unsaved suffix must lead the right-aligned ratio text',
   );
 });

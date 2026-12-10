@@ -11,5 +11,6 @@ import './import.test.mjs';
 import './editjson.test.mjs';
 import './host.test.mjs';
 import './client.test.mjs';
+import './panel.test.mjs';
 import './compose.test.mjs';
 import './live.test.mjs';

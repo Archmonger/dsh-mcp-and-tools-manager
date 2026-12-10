@@ -7,6 +7,38 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.7.9] - 2026-12-09
+
+### Added
+
+- The right-sidebar **Modify Tools** panel now has an **Apply defaults** action.
+  It clears this conversation's server, tool and default-off overrides in one
+  request and returns the panel to the defaults configured under
+  Settings → MCP and Tools; other conversations are untouched. The button is
+  disabled when the conversation has no overrides and no unsaved edits.
+
+### Fixed
+
+- Clicking a tool's on/off checkbox in the sidebar now toggles that exact tool.
+  React reports a checkbox's new checked state after the browser flips it, but
+  the handler inverted that value and re-applied the old state, so the control
+  snapped back. The per-tool handlers were also created inside a `var` loop, so
+  every handler captured the last tool in the server; each row now gets its own
+  function scope. The text label points at the checkbox with `htmlFor` instead
+  of wrapping it, which avoids the browser's label re-dispatch toggling it
+  twice.
+- A default-off tool returns to a clean state after an on/off round trip:
+  disabling it clears the enabled override instead of also adding a redundant
+  disabled-tools entry, so "Unsaved changes" does not appear when nothing
+  changed.
+- **Toggle all** follows the same rule: turning a server's tools off no longer
+  records its default-off tools as disabled, so flipping an all-default-off
+  server on and back off leaves the panel clean.
+- The **Modify Tools** toolbar keeps the tool ratio and the action buttons on
+  separate lines and right-aligns the ratio, so the "Unsaved changes" suffix no
+  longer shifts the buttons around when the sidebar is narrow. The suffix now
+  reads before the count (`Unsaved changes - 1 of 12 tools`).
+
 ## [0.7.8] - 2026-12-08
 
 ### Security

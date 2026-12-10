@@ -110,7 +110,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Icon actions | Each row's edit / restart / delete / project-default actions are **icon buttons**; hovering (or reaching them with Tab) shows the label, which is also carried in `aria-label` for screen readers |
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project defaults | Enable or disable every tool from a server by default for sessions in selected project directories (globs supported). Enable wins on overlap; explicit conversation switches still win. Other projects keep the normal defaults. Takes effect on save, without touching the MCP connection (see below) |
-| Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP and Tools can be overridden per conversation (see below) |
+| Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP and Tools can be overridden per conversation; **Apply defaults** clears those overrides (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -390,6 +390,9 @@ tools that come from neither an MCP server nor a built-in provider:
   override;
 - changes are staged locally; click **Save** to apply them to the conversation.
   **Enable all** clears every switch in the draft, and Save is still required.
+- **Apply defaults** clears this conversation's overrides in one request and
+  returns it to the defaults from Settings → MCP and Tools. It is disabled when
+  the conversation has no overrides and no unsaved edits.
 
 ### Tool defaults
 
