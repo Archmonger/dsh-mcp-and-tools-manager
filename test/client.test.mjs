@@ -751,11 +751,20 @@ test('the badge follows the bridge connection state, not the fiber phase alone',
   // A failed handshake leaves the loader entry `active`, so the fiber phase is
   // the wrong source for the badge. The bridge's own state has to be the one
   // that decides the label and the dot while the phase is active.
-  for (const state of ['connected', 'connecting', 'reconnecting', 'failed', 'closed', 'waiting-credentials', 'unknown']) {
+  for (const state of ['connected', 'connecting', 'reconnecting', 'failed', 'closed', 'waiting-credentials', 'waiting-authorization', 'unknown']) {
     assert.match(
       code,
       new RegExp(`'?${state}'?: '(phase[A-Za-z]+)'`),
       `bridge state "${state}" must map to its own label`,
+    );
+  }
+  // The OAuth waiting state explains itself: every grant reason needs its own
+  // tooltip label rather than the raw string.
+  for (const reason of ['missing', 'expired', 'binding', 'rejected', 'scope']) {
+    assert.match(
+      code,
+      new RegExp(`${reason}: t\\('reasonAuth[A-Za-z]+'\\)`),
+      `authorization reason "${reason}" must map to its own label`,
     );
   }
   assert.match(

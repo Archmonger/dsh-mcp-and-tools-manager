@@ -260,6 +260,16 @@ const STATUS_FIXTURE = `export function connectionStatusOf(fiber) {
 `;
 
 /**
+ * The same stand-in under the DSH 0.3 export name: the bridge renamed the
+ * status lookup from `connectionStatusOf` to `connectionStatusIn` in 0.3, with
+ * the same fiber-keyed contract and handle shape.
+ */
+const STATUS_FIXTURE_IN = STATUS_FIXTURE.replace(
+  'export function connectionStatusOf(fiber)',
+  'export function connectionStatusIn(fiber)',
+);
+
+/**
  * Run `body` with the status-module override pointed at a fixture.
  *
  * The override is the only injection point the host exposes, so the env var has
@@ -305,6 +315,26 @@ test('a failed handshake is reported as failed even though the fiber is active',
       assert.equal(dbx.live.connection.state, 'failed');
       assert.equal(dbx.live.connection.reason, 'gave-up');
       assert.equal(dbx.live.connection.lastError, 'spawn node ENOENT');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+test('the DSH 0.3 export name is read with the same contract', { skip: !hasProfile }, async () => {
+  await withStatusModule(STATUS_FIXTURE_IN, async () => {
+    const entry = entryWithStatus({
+      state: 'waiting-authorization',
+      reason: 'expired',
+      lastError: 'no refresh token',
+    });
+    const { request, dir } = await bootSynthetic(DBX_PATCH, [entry]);
+    try {
+      const { body } = await request('GET', '/servers');
+      const dbx = body.servers.find((server) => server.serverName === 'dbx');
+      assert.equal(dbx.live.connection.state, 'waiting-authorization');
+      assert.equal(dbx.live.connection.reason, 'expired');
+      assert.equal(dbx.live.connection.lastError, 'no refresh token');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

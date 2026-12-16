@@ -7,6 +7,29 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- DSH 0.3.x support: the `engines.dsh` and `@deepseek-ai/dsh` peer dependency
+  ranges now accept `0.3.0-rc.1` up to `< 0.4.0-0`. Every host surface the
+  plugin uses was verified unchanged in 0.3.0-rc.3 — web server admission
+  control, tool registry guards and agent-scoped restrictions, agent lifecycle
+  events, loader entries, the sidebar and settings slots, and the client
+  module loader.
+- The live connection badge accepts the 0.3 bridge status export name
+  (`connectionStatusIn(fiber)`) alongside the legacy `connectionStatusOf`, so
+  server cards pick up the real connection state on any DSH whose
+  `@deepseek-ai/dsh-mcp-client` entry exports one. Note: 0.3.0-rc.x no longer
+  exports either name from the package entry — the status surface is reachable
+  only through the MCP client host — so on those builds the badge falls back
+  to the documented tool-presence signals (amber "May be disconnected", or
+  tool count) until a future DSH release re-exports the passive status API.
+- Server cards understand the new 0.3 `waiting-authorization` connection
+  state: the badge reads "Authorization required" with a pending dot, and the
+  grant reason gets its own tooltip (no saved authorization, expired, no
+  longer matches the server, rejected, or missing the required scope).
+
 ## [0.7.9] - 2026-12-09
 
 ### Added

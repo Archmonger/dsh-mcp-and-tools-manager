@@ -42,9 +42,10 @@ paste a whole replacement block, and renaming is just changing the name.
 
 ## Installation
 
-**Requirements:** DSH >= 0.2.2-rc.2 and < 0.3.0. The management API relies on
-the harness web server's admission control (`auth: 'required'`), which landed in
-`0.2.2-rc.2`; older harnesses ignore it and would leave the route public.
+**Requirements:** DSH >= 0.2.2-rc.2 and < 0.4.0 (the 0.3.x series included).
+The management API relies on the harness web server's admission control
+(`auth: 'required'`), which landed in `0.2.2-rc.2`; older harnesses ignore it
+and would leave the route public.
 DSH itself needs Node.js >= 24.2.0 and Git >= 2.31.0.
 
 ### Option 1: one-click install from the plugin market
@@ -144,6 +145,7 @@ bottom:
   1. use the connection state from `dsh-mcp-client` when it can be read:
      `failed` → Failed, `closed` → Disconnected, `connecting` / `reconnecting` →
      Connecting / Reconnecting, `waiting-credentials` → Missing credentials,
+     `waiting-authorization` → Authorization required,
      `connected` → Connected;
   2. when it cannot be read, an **enabled, mounted row exposing zero tools**
      degrades to "May be disconnected" (amber dot) instead of claiming a
