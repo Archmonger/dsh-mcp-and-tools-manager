@@ -190,13 +190,31 @@ function loadClientBundle(options = {}) {
     },
   };
 
+  // The stub must model the REAL LocaleSnapshot contract published by the
+  // host's locale service (`{ active, locales, revision }` — there is no `id`
+  // field on a snapshot; `id` exists only on the per-locale definitions
+  // inside `locales`). An earlier version of this stub answered
+  // `getLocale()` with `{ id: 'zh' }`, which let the bundle read a field the
+  // real service never publishes: the "auto" language mirror silently
+  // resolved to zh on every host, English UI included.
+  const localeListeners = [];
   const localeStub = {
     register(ns, dicts) {
       registrations.push({ dictionary: { ns, dicts } });
       return () => {};
     },
-    getLocale: () => ({ id: 'zh' }),
-    subscribe: () => () => {},
+    getLocale: () => ({
+      active: 'en',
+      locales: [
+        { id: 'en', label: 'English' },
+        { id: 'zh', label: '中文', fallback: 'en' },
+      ],
+      revision: 1,
+    }),
+    subscribe: (listener) => {
+      localeListeners.push(listener);
+      return () => {};
+    },
   };
 
   // Drive apply() the way the shell does: a context where each service the
@@ -232,7 +250,7 @@ function loadClientBundle(options = {}) {
   if (declared.has('locale')) ctx.locale = localeStub;
 
   captured.apply(ctx);
-  return { exports: captured, registrations, effects, styles, documentStub, observers, queries, tabs, openedTabs };
+  return { exports: captured, registrations, effects, styles, documentStub, observers, queries, tabs, openedTabs, localeListeners };
 }
 
 test('the bundle registers a factory under the package id', () => {
@@ -315,6 +333,35 @@ test('the page label follows the active locale', () => {
   const section = registrations.find((entry) => entry.options?.name === 'settings.section');
   assert.equal(section.options.label(), 'MCP and Tools');
   assert.equal(exports.name, 'dsh-mcp-and-tools-manager');
+});
+
+test('the language mirror reads the snapshot field the locale service actually publishes', () => {
+  // The host's LocaleSnapshot is `{ active, locales, revision }` (see
+  // packages/client/locale/src/client/index.ts). Reading `.id` off it — a
+  // field that only exists on the definitions inside `locales` — resolves to
+  // undefined, so the "auto" mirror silently pinned every English UI to zh.
+  // The shipped zh/en dictionaries are identical today, which hid the bug;
+  // this structural check keeps the contract honest regardless.
+  const code = stripComments(readFileSync(bundlePath, 'utf8'));
+  assert.match(
+    code,
+    /getLocale\(\)\s*\.\s*active/u,
+    'the mirror must read the snapshot `active` field',
+  );
+  assert.doesNotMatch(
+    code,
+    /getLocale\(\)\s*\.\s*id\b/u,
+    'the snapshot has no `id` field; reading one pins the language',
+  );
+});
+
+test('the language mirror subscribes to locale changes', () => {
+  const { effects, localeListeners } = loadClientBundle();
+  assert.equal(localeListeners.length, 1, 'the mirror must register exactly one locale listener');
+  assert.ok(
+    effects.some((entry) => entry.label === 'dsh-mcp-and-tools-manager: locale mirror'),
+    'the subscription must be scoped by a labeled effect',
+  );
 });
 
 test('the composer tool control opens the right-sidebar tools tab', () => {

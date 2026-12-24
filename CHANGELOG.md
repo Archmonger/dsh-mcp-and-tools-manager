@@ -9,6 +9,17 @@ history was kept.
 
 ## [Unreleased]
 
+### Fixed
+
+- The "auto" language mode no longer pins the settings page to the Chinese
+  dictionary on every host. The locale mirror read `id` off the host's
+  `LocaleSnapshot`, but the snapshot publishes the effective locale as
+  `active` (`{ active, locales, revision }`) — `id` only exists on the
+  per-locale definitions inside `locales`, so the read was always `undefined`
+  and resolved to `zh`. The shipped `zh`/`en` dictionaries are identical
+  today, which hid the bug; the mirror now reads `snapshot.active`, and a
+  regression test asserts the contract against the executable bundle.
+
 ### Added
 
 - DSH 0.4.x support: the `engines.dsh` and `@deepseek-ai/dsh` peer dependency
