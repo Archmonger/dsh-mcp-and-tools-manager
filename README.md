@@ -42,7 +42,7 @@ paste a whole replacement block, and renaming is just changing the name.
 
 ## Installation
 
-**Requirements:** DSH >= 0.2.2-rc.2 and < 0.4.0 (the 0.3.x series included).
+**Requirements:** DSH >= 0.2.2-rc.2 and < 0.5.0 (the 0.3.x and 0.4.x series included).
 The management API relies on the harness web server's admission control
 (`auth: 'required'`), which landed in `0.2.2-rc.2`; older harnesses ignore it
 and would leave the route public.

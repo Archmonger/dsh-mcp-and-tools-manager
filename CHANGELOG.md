@@ -9,6 +9,23 @@ history was kept.
 
 ## [Unreleased]
 
+### Added
+
+- DSH 0.4.x support: the `engines.dsh` and `@deepseek-ai/dsh` peer dependency
+  ranges now accept `0.4.0-alpha.1` up to `< 0.5.0-0`. Every host surface the
+  plugin uses was verified unchanged or additive-only in 0.4.0-alpha.1 — web
+  server admission control (`auth: 'required'`), loader entries and fiber
+  restart, the agents service and its lifecycle events, the tools registry
+  (`register`/`guard`/scoped `restrict`/`getAll`), the system prompt,
+  `agentDefaultModel`, `workingDirectory`, and `llm.stream` /
+  `llm.resolveModelInfo` — and every client surface (`__ModuleLoader__`, the
+  `settings.section` and `settings.section.icon` slots, `locale.register`,
+  client discovery, and cookie-based API admission) likewise. No code changes
+  were required; the plugin's existing feature detection already covers every
+  divergent shape. As on 0.3.0-rc.x, the MCP connection-status API is not
+  re-exported from the client package entry in 0.4, so the live badge keeps
+  using the tool-presence fallback until upstream re-exports it.
+
 ## [0.9.0] - 2026-12-24
 
 ### Added
