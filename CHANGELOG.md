@@ -9,6 +9,8 @@ history was kept.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
 ### Fixed
 
 - The "auto" language mode no longer pins the settings page to the Chinese
