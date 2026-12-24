@@ -112,6 +112,7 @@ profile patch layer — that is your configuration data and will not be deleted.
 | Add | Paste an MCP configuration from **any mainstream tool**; the format is detected, and multiple servers per paste are supported (see table below) |
 | Project defaults | Enable or disable every tool from a server by default for sessions in selected project directories (globs supported). Enable wins on overlap; explicit conversation switches still win. Other projects keep the normal defaults. Takes effect on save, without touching the MCP connection (see below) |
 | Per-conversation tools | In each conversation's chat input, switch off every tool on an MCP server, or an individual tool, for that conversation only, then click Save. Defaults set in Settings → MCP and Tools can be overridden per conversation; **Apply defaults** clears those overrides (see below) |
+| Description compaction | Replace long tool and MCP server descriptions with model-generated `COMPACTED:` versions that are smaller than the originals, while keeping the full originals retrievable on demand through `uncompact_description` (see below) |
 | Language | English only. The page, host-side messages and documentation are all in English |
 
 ## The server row
@@ -425,6 +426,84 @@ configuration. Disabled tools are filtered out of that session's tool list and
 a call that still arrives is refused with a message naming the conversation
 switch.
 
+### Description compaction
+
+**Settings → MCP and Tools** includes a **Description compaction** panel for
+shortening long tool and MCP server descriptions without losing information:
+
+- Compaction is always user-triggered; there is no automatic background pass.
+  **Compact Tools** and **Compact Servers** each run an immediate pass over
+  entries missing a compacted description. Their split-button menus offer
+  **Re-compact All Tools** and **Re-compact All Servers**, which force every
+  currently registered tool or MCP server through compaction. **Delete
+  Compaction** removes all stored compacted descriptions and restores the
+  originals. The panel shows a pill with the aggregate character-count saving
+  across compacted tools and servers (for example, `~37% smaller (total)`).
+  While a pass is active or queued, the compact buttons are replaced by
+  **Stop**, which interrupts the pass (and clears queued passes) without
+  deleting stored compacted descriptions.
+- **Compaction Model** selects any model configured in DSH, or **DSH default**.
+  Compaction requests disable thinking when the model exposes an `off` effort
+  and time out after 120 seconds (`DSH_MCP_AND_TOOLS_MANAGER_COMPACTION_TIMEOUT_MS`
+  overrides the timeout for tests).
+- **Max Concurrent** controls how many descriptions are compacted in parallel
+  within a pass (default 4, range 1–16). The panel shows live progress as each
+  result is accepted, including which entries are queued/running, and lists any
+  failures with their error code. Typing is kept local until the field loses
+  focus or Enter is pressed, so multi-digit entry does not refresh the panel.
+- **Minimum Characters** sets the minimum original description length eligible
+  for compaction (default 50). Shorter tool and server descriptions are skipped
+  by every compaction pass.
+- Click a tool's name to replace its row with a details view showing the full
+  original and the compacted description (or **N/A** when no compaction exists),
+  plus **Re-generate** and **Remove** actions for that tool. Click the name again
+  to collapse it. Accepted per-tool changes are reflected in the live tool list
+  immediately.
+- When an MCP server supplies instructions, its description appears in the
+  server's expanded tool view (using the compacted version when available).
+  Clicking it opens a server details view with the full and compacted
+  descriptions, a word-level diff between them, a saving percentage, and
+  **Re-generate** / **Remove** actions.
+
+A compaction result is accepted whenever the stored text plus the
+`COMPACTED: ` marker is smaller by any amount than the original. The system
+prompt asks the model for a concise, dense description that preserves essential
+information and tells it that the original is not lost because
+`uncompact_description` can retrieve it.
+During **Re-compact All**, a replacement must also be strictly shorter than the
+entry's previous compacted description; otherwise the old compaction is kept and
+the attempt is reported as a failure. When a response
+is longer than the original, the model gets a follow-up turn with the feedback
+`Compaction failed: generated description is longer than the original. Try again.`
+Compaction passes are serialized so only one pass runs at a time; queued passes
+wait for the active one, while entries inside a pass use the configured
+concurrency. Deleting all compactions aborts any active pass and restores the
+original descriptions. Removing one entry's compaction aborts its in-flight
+request without disturbing the rest of the pass.
+
+Compacted descriptions are stored long-term in this plugin's data directory:
+
+```
+$DSH_HOME/profiles/<profile>/plugin-data/dsh-mcp-and-tools-manager/tool-compaction.json
+```
+
+(override with `DSH_MCP_AND_TOOLS_MANAGER_TOOL_COMPACTION`). A stored row is
+reused only while its original description still matches; otherwise the plugin
+falls back to the original unmodified description. While any tool has a valid
+compacted description, or any MCP server has a stored compaction, the plugin
+registers `uncompact_description(type, name)` so the model can retrieve an
+original tool or server description on demand. Asking it for a tool or server
+whose description was already shown in full returns
+`Tool description already provided in full, no further details available.`
+An unknown tool returns `Tool not found: <name>` and an unknown server returns
+`MCP server not found: <name>`.
+
+MCP server instructions are intercepted through DSH's
+`system-prompt/assemble` section registry: sections named `mcp:<server>` have
+their text replaced with the `COMPACTED:` version while a valid stored
+compaction exists, preserving the section header. The stored file keeps tool
+rows under `tools` and server rows under `servers`.
+
 State lives beside the binding table, in this plugin's own data directory:
 
 ```
@@ -462,7 +541,7 @@ conversation's.
 ## Development
 
 ```sh
-node test/run.mjs          # all eight suites (182 assertions)
+node test/run.mjs          # all eight suites
 ```
 
 | Suite | Coverage |
@@ -471,7 +550,7 @@ node test/run.mjs          # all eight suites (182 assertions)
 | `test/yaml.test.mjs` | the `js-yaml` compatibility layer: capability probing, skipping an incompatible copy, and `!!js` fidelity under the degraded parser |
 | `test/import.test.mjs` | config formats of 14 tools, the TOML subset, JSON comments and trailing commas |
 | `test/editjson.test.mjs` | JSON-mode editing: in-place updates, renames keeping id and overrides, multi-server rejection |
-| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-default overrides, per-session tool restrictions, per-conversation switches, the synthetic harness row and global tool defaults included |
+| `test/host.test.mjs` | every host-side HTTP route, driving the real `apply()` through a fake Cordis context; project-default overrides, per-session tool restrictions, per-conversation switches, the synthetic harness row, global tool defaults and tool description compaction included |
 | `test/client.test.mjs` | whether the shell can load the browser bundle and register the settings page, the composer tools button and the right-sidebar tools tab; the mode switch, the icon buttons' three label carriers, the settings default switches and that the card does not clip its tooltips |
 | `test/compose.test.mjs` | composing a real profile from the bundle layer, confirming this plugin's rows mount |
 | `test/live.test.mjs` | read-only run against the real profile, confirming live configs read correctly with secrets masked |
