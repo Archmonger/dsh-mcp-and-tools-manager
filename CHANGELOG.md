@@ -7,6 +7,42 @@ follow [Semantic Versioning](https://semver.org/lang/en/).
 Development before 0.3.1 happened before the public repository existed, so no
 history was kept.
 
+## [Unreleased]
+
+### Added
+
+- Description compaction now covers both tool descriptions and MCP server
+  instructions. Long descriptions can be replaced with LLM-generated
+  `COMPACTED:` summaries stored long-term, accepted whenever they are smaller by
+  any amount than the original including the prefix. The system prompt asks for
+  a concise, dense description and notes that the original can be retrieved on
+  demand through `uncompact_description(type, name)`. When any tool or server
+  has a stored compaction, that helper serves the full original; otherwise the
+  plugin falls back to the original whenever no valid compaction exists.
+- **Settings → MCP and Tools** now has a **Description compaction** panel with
+  **Compact Tools** and **Compact Servers** split buttons (each offering a
+  **Re-compact All** menu action), **Delete Compaction**, a
+  **Compaction Model** selector (configured DSH models plus DSH default), and a
+  **Max Concurrent** setting (default 4, range 1–16). The per-tool
+  details view shows both descriptions (or **N/A** when none exists) with
+  **Re-generate** and **Remove** actions, live progress, and a failure list with
+  error codes. Requests disable thinking when possible, time out after 120
+  seconds, retry once with system feedback when the output is too long, and
+  passes are serialized so only one compaction pass runs at a time. A pill
+  reports the aggregate space saving across compacted tools and servers.
+  **Compact** actions only fill missing descriptions, and editing **Max
+  Concurrent** no longer loses focus after each digit. While compaction is
+  active, the compact buttons become **Stop**, which interrupts the pass (and
+  clears queued passes) without removing stored compacted descriptions.
+- Added a **Minimum Characters** compaction setting defaulting to 50;
+  descriptions shorter than it are skipped by compaction passes.
+- MCP server descriptions appear in the expanded server tool view, using the
+  compacted version when available. Clicking one opens a details view with the
+  full and compacted descriptions, a word-level diff, saving percentage, and
+  per-server **Re-generate** / **Remove** actions.
+- Automatic background compaction and its GUI toggle have been removed;
+  compaction now runs only when the user starts a pass.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

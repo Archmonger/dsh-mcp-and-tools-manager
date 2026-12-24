@@ -72,10 +72,23 @@ async function boot(seed = SEED, options = {}) {
       writeFileSync(join(legacyDir, file), body);
     }
   }
+  if (options.compactionData !== undefined) {
+    const dataDir = join(dir, 'plugin-data', 'dsh-mcp-and-tools-manager');
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(
+      join(dataDir, 'tool-compaction.json'),
+      typeof options.compactionData === 'string'
+        ? options.compactionData
+        : JSON.stringify(options.compactionData),
+    );
+  }
   // Enforcement seams: the guard the plugin installs, and the events it listens
   // for. Both are read back by the binding tests.
   const guards = [];
   const listeners = new Map();
+  const emitSync = (event, payload) => {
+    for (const listener of listeners.get(event) ?? []) listener(payload);
+  };
 
   const ctx = {
     get(name) {
@@ -84,6 +97,15 @@ async function boot(seed = SEED, options = {}) {
           ...(toolsApi === 'schemas'
             ? { schemas: () => toolSchemas }
             : { getAll: () => toolSchemas }),
+          register: (definition) => {
+            toolSchemas.push(definition);
+            emitSync('tools/change', {});
+            return () => {
+              const index = toolSchemas.indexOf(definition);
+              if (index >= 0) toolSchemas.splice(index, 1);
+              emitSync('tools/change', {});
+            };
+          },
           guard: (guard) => {
             guards.push(guard);
             return () => {
@@ -2158,6 +2180,1012 @@ test('a staged save keeps only overrides for tools that are off by default', asy
       ['mcp__dbx__query'],
       'a rejected batch must not overwrite the previous selection',
     );
+  } finally {
+    app.dispose();
+  }
+});
+
+// ── tool description compaction ─────────────────────────────────────────────
+
+const TOO_LONG_FEEDBACK =
+  'Compaction failed: generated description is longer than the original. Try again.';
+
+function compactionPath(dir) {
+  return join(dir, 'plugin-data', 'dsh-mcp-and-tools-manager', 'tool-compaction.json');
+}
+
+function fakeCompactionLlm(script, options = {}) {
+  const requests = [];
+  let concurrent = 0;
+  let maxConcurrent = 0;
+  const llm = {
+    listProviders() {
+      return [
+        { id: 'probe', name: 'Probe' },
+        { id: 'other', name: 'Other' },
+      ];
+    },
+    async listModels(providerId) {
+      return providerId === 'probe'
+        ? [{ id: 'm', name: 'Model M' }]
+        : [{ id: 'm2', name: 'Model M2' }];
+    },
+    async resolveModelInfo() {
+      return {
+        reasoning: { efforts: [{ id: 'off' }, { id: 'high' }] },
+      };
+    },
+    async *stream(request) {
+      requests.push(request);
+      concurrent += 1;
+      maxConcurrent = Math.max(maxConcurrent, concurrent);
+      try {
+        const next = script.shift();
+        const value = typeof next === 'function' ? await next(request) : next;
+        if (value instanceof Error) throw value;
+        if (typeof value === 'string') yield { type: 'text-delta', text: value };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      } finally {
+        concurrent -= 1;
+      }
+    },
+  };
+  return { llm, requests, stats: () => ({ maxConcurrent }) };
+}
+
+function defaultModelService(provider = 'probe', model = 'm') {
+  return { currentSelection: () => ({ provider, model }) };
+}
+
+test('applies stored compaction to live tool definitions, serves full descriptions, and deletes cleanly', async () => {
+  const original = 'Original echo tool description. '.repeat(12);
+  const lateOriginal = 'Late registered tool description. '.repeat(12);
+  const tools = [
+    { name: 'echo', description: original, parameters: { type: 'object' } },
+    { name: 'bare', description: 'Bare full description', parameters: { type: 'object' } },
+  ];
+  const app = await boot(SEED, {
+    tools,
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null },
+      tools: {
+        echo: {
+          original,
+          compacted: 'Echo the argument.',
+          updatedAt: 1,
+        },
+        late: {
+          original: lateOriginal,
+          compacted: 'Late tool compacted.',
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    assert.equal(tools[0].description, 'COMPACTED: Echo the argument.');
+    assert.equal(tools[1].description, 'Bare full description');
+    const helper = tools.find((tool) => tool.name === 'uncompact_description');
+    assert.ok(helper, 'the helper tool must register when a compaction is active');
+    assert.equal(await helper.execute({ type: 'tool', name: 'echo' }), original);
+    assert.equal(
+      await helper.execute({ type: 'tool', name: 'bare' }),
+      'Tool description already provided in full, no further details available.',
+    );
+    assert.equal(await helper.execute({ type: 'tool', name: 'missing' }), 'Tool not found: missing');
+
+    const inventory = await app.request('GET', '/servers');
+    const row = inventory.body.servers
+      .flatMap((server) => server.live?.tools ?? [])
+      .find((tool) => tool.fullName === 'echo');
+    assert.equal(row.fullDescription, original);
+    assert.equal(row.compactedDescription, 'COMPACTED: Echo the argument.');
+
+    const late = { name: 'late', description: lateOriginal, parameters: { type: 'object' } };
+    tools.push(late);
+    await app.emit('tools/change', {});
+    assert.equal(late.description, 'COMPACTED: Late tool compacted.');
+    assert.equal(await helper.execute({ type: 'tool', name: 'late' }), lateOriginal);
+
+    const deleted = await app.request('POST', '/tool-compaction', { action: 'delete' });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(tools[0].description, original);
+    assert.equal(late.description, lateOriginal);
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+    assert.deepEqual(JSON.parse(readFileSync(compactionPath(app.dir), 'utf8')).tools, {});
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a stale compaction row falls back to the original description and registers no helper', async () => {
+  const tools = [
+    { name: 'echo', description: 'Current original text', parameters: { type: 'object' } },
+  ];
+  const app = await boot(SEED, {
+    tools,
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null },
+      tools: {
+        echo: {
+          original: 'An older original text',
+          compacted: 'Short.',
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    assert.equal(tools[0].description, 'Current original text');
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('compacts on demand with thinking disabled, retries after a too-long answer with system feedback, and persists the result', async () => {
+  const original = 'Describe the echo tool and its parameter. '.repeat(8);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  const fake = fakeCompactionLlm(['x'.repeat(original.length + 10), 'Echo text back.']);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const response = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.result.compacted, ['echo']);
+    assert.equal(fake.requests.length, 2);
+
+    const first = fake.requests[0];
+    assert.equal(first.provider, 'probe');
+    assert.equal(first.model, 'm');
+    assert.equal(first.reasoningEffort, 'off');
+    assert.match(first.system, /not lost/u);
+    assert.match(first.system, /as concise and dense as possible/u);
+    assert.match(first.system, /uncompact_description/u);
+    assert.equal(first.messages.length, 1);
+    assert.equal(first.messages[0].role, 'user');
+
+    const second = fake.requests[1];
+    assert.equal(second.reasoningEffort, 'off');
+    assert.equal(second.messages[1].role, 'assistant');
+    assert.equal(second.messages[2].role, 'system');
+    assert.equal(second.messages[2].content[0].text, TOO_LONG_FEEDBACK);
+    assert.equal(second.messages[3].role, 'user');
+
+    assert.equal(tools[0].description, 'COMPACTED: Echo text back.');
+    assert.ok(tools.some((tool) => tool.name === 'uncompact_description'));
+    assert.equal(
+      response.body.totalSavedPercent,
+      Math.round((1 - 'Echo text back.'.length / original.length) * 100),
+      'the view reports the aggregate character-count saving',
+    );
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.echo.original, original);
+    assert.equal(stored.tools.echo.compacted, 'Echo text back.');
+
+    const again = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(again.status, 200);
+    assert.equal(fake.requests.length, 2, 'an already compacted description must not be re-sent');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('compact fills only missing descriptions while force recompacts every tool and updates total savings', async () => {
+  const originalA = 'Original tool A description. '.repeat(10);
+  const originalB = 'Original tool B description. '.repeat(10);
+  const tools = [
+    { name: 'tool_a', description: originalA, parameters: { type: 'object' } },
+    { name: 'tool_b', description: originalB, parameters: { type: 'object' } },
+  ];
+  const fake = fakeCompactionLlm([
+    (request) =>
+      request.messages[0].content[0].text.startsWith('Tool name: tool_b')
+        ? 'Fresh compacted B.'
+        : 'Unexpected prompt',
+    (request) => {
+      const text = request.messages[0].content[0].text;
+      return text.startsWith('Tool name: tool_a') ? 'Refreshed A.' : 'Refreshed B.';
+    },
+    (request) => {
+      const text = request.messages[0].content[0].text;
+      return text.startsWith('Tool name: tool_a') ? 'Refreshed A.' : 'Refreshed B.';
+    },
+  ]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null, maxConcurrent: 4 },
+      tools: {
+        tool_a: {
+          original: originalA,
+          compacted: 'Previously compacted A.',
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    const initial = await app.request('GET', '/tool-compaction');
+    assert.equal(initial.status, 200, JSON.stringify(initial.body));
+    assert.equal(initial.body.compacted.length, 1);
+    assert.equal(initial.body.compacted[0], 'tool_a');
+    assert.equal(
+      initial.body.totalSavedPercent,
+      Math.round((1 - 'Previously compacted A.'.length / originalA.length) * 100),
+    );
+
+    const fill = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(fill.status, 200, JSON.stringify(fill.body));
+    assert.deepEqual(fill.body.result.compacted, ['tool_b']);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(tools[0].description, 'COMPACTED: Previously compacted A.');
+    assert.equal(tools[1].description, 'COMPACTED: Fresh compacted B.');
+    const totalOriginal = originalA.length + originalB.length;
+    const totalCompacted = 'Previously compacted A.'.length + 'Fresh compacted B.'.length;
+    assert.equal(
+      fill.body.totalSavedPercent,
+      Math.round((1 - totalCompacted / totalOriginal) * 100),
+    );
+
+    const forced = await app.request('POST', '/tool-compaction', {
+      action: 'compact',
+      force: true,
+    });
+    assert.equal(forced.status, 200, JSON.stringify(forced.body));
+    assert.deepEqual(new Set(forced.body.result.compacted), new Set(['tool_a', 'tool_b']));
+    assert.equal(fake.requests.length, 3);
+    assert.equal(tools[0].description, 'COMPACTED: Refreshed A.');
+    assert.equal(tools[1].description, 'COMPACTED: Refreshed B.');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('recompact all rejects results that are not smaller than the previous compaction and preserves the old one', async () => {
+  const original = 'A'.repeat(200);
+  const previous = 'B'.repeat(150);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  const fake = fakeCompactionLlm(['B'.repeat(150), 'B'.repeat(151)]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null, maxConcurrent: 4 },
+      tools: {
+        echo: {
+          original,
+          compacted: previous,
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    const response = await app.request('POST', '/tool-compaction', {
+      action: 'compact',
+      force: true,
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.result.compacted, []);
+    assert.equal(response.body.result.failed.length, 1);
+    assert.equal(response.body.result.failed[0].code, 'not_smaller_than_previous');
+    assert.match(response.body.result.failed[0].error, /not smaller than the previous compacted/u);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(tools[0].description, 'COMPACTED: ' + previous);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.echo.compacted, previous);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('rejects a compaction that is not strictly smaller after the COMPACTED prefix', async () => {
+  const original = 'A'.repeat(200);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  // 189 + "COMPACTED: " (11 chars) is exactly the original length and must be rejected.
+  const fake = fakeCompactionLlm(['B'.repeat(189), 'C'.repeat(189)]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const response = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.result.compacted, []);
+    assert.equal(response.body.result.failed.length, 1);
+    assert.match(response.body.result.failed[0].error, /not smaller than the original/u);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(tools[0].description, original);
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.echo.compacted, null);
+    assert.equal(stored.tools.echo.original, original);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('accepts a compaction that is smaller by any amount after the COMPACTED prefix', async () => {
+  const original = 'A'.repeat(200);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  const fake = fakeCompactionLlm(['B'.repeat(188)]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const response = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(response.body.result.compacted, ['echo']);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(tools[0].description, 'COMPACTED: ' + 'B'.repeat(188));
+    assert.equal(tools[0].description.length, 199);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.echo.compacted, 'B'.repeat(188));
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a compaction request times out instead of waiting indefinitely', async () => {
+  const original = 'Original description for timeout. '.repeat(8);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  const fake = fakeCompactionLlm([
+    async () => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return 'Too late.';
+    },
+  ]);
+  const previous = process.env.DSH_MCP_AND_TOOLS_MANAGER_COMPACTION_TIMEOUT_MS;
+  process.env.DSH_MCP_AND_TOOLS_MANAGER_COMPACTION_TIMEOUT_MS = '30';
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const response = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.result.failed.length, 1);
+    assert.match(response.body.result.failed[0].error, /timed out/u);
+    assert.equal(tools[0].description, original);
+  } finally {
+    if (previous === undefined) {
+      delete process.env.DSH_MCP_AND_TOOLS_MANAGER_COMPACTION_TIMEOUT_MS;
+    } else {
+      process.env.DSH_MCP_AND_TOOLS_MANAGER_COMPACTION_TIMEOUT_MS = previous;
+    }
+    app.dispose();
+  }
+});
+
+test('minimum description length defaults to 50, skips shorter descriptions, and persists changes', async () => {
+  const shortTool = 'Short tool description.';
+  const longTool = 'Long tool description for minimum length. '.repeat(4);
+  const tools = [
+    { name: 'short_tool', description: shortTool, parameters: { type: 'object' } },
+    { name: 'long_tool', description: longTool, parameters: { type: 'object' } },
+  ];
+  const fake = fakeCompactionLlm(['Tiny long.', 'Tiny short.']);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const initial = await app.request('GET', '/tool-compaction');
+    assert.equal(initial.status, 200, JSON.stringify(initial.body));
+    assert.equal(initial.body.minChars, 50);
+
+    const first = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.deepEqual(first.body.result.compacted, ['long_tool']);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(tools[0].description, shortTool, 'descriptions shorter than the minimum are skipped');
+    assert.equal(tools[1].description, 'COMPACTED: Tiny long.');
+
+    const saved = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      minChars: 5,
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal(saved.body.minChars, 5);
+    const second = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    assert.deepEqual(second.body.result.compacted, ['short_tool']);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(tools[0].description, 'COMPACTED: Tiny short.');
+
+    const invalid = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      minChars: -1,
+    });
+    assert.ok(invalid.status >= 400 || invalid.body.ok === false);
+    const remaining = await app.request('GET', '/tool-compaction');
+    assert.equal(remaining.body.minChars, 5);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.config.minChars, 5);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('manual compaction passes queue behind an active pass and never overlap', async () => {
+  const originalA = 'Original tool A description. '.repeat(10);
+  const originalB = 'Original tool B description. '.repeat(10);
+  const tools = [{ name: 'tool_a', description: originalA, parameters: { type: 'object' } }];
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const fake = fakeCompactionLlm([
+    async () => {
+      await gate;
+      return 'Tiny tool A.';
+    },
+    'Tiny tool B.',
+  ]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const first = app.request('POST', '/tool-compaction', { action: 'compact' });
+    for (let i = 0; i < 50 && fake.requests.length === 0; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.equal(fake.requests.length, 1);
+
+    tools.push({ name: 'tool_b', description: originalB, parameters: { type: 'object' } });
+    const second = app.request('POST', '/tool-compaction', { action: 'compact' });
+    for (let i = 0; i < 50; i += 1) {
+      const view = await app.request('GET', '/tool-compaction');
+      if (view.body.queued >= 1) break;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    const during = await app.request('GET', '/tool-compaction');
+    assert.equal(during.body.active, true);
+    assert.ok(during.body.queued >= 1, 'the second pass must wait behind the active pass');
+    assert.equal(fake.requests.length, 1, 'the queued pass must not send a request while one is active');
+
+    release();
+    const firstResponse = await first;
+    const secondResponse = await second;
+    assert.equal(firstResponse.status, 200, JSON.stringify(firstResponse.body));
+    assert.equal(secondResponse.status, 200, JSON.stringify(secondResponse.body));
+    assert.equal(tools.find((tool) => tool.name === 'tool_a').description, 'COMPACTED: Tiny tool A.');
+    assert.equal(tools.find((tool) => tool.name === 'tool_b').description, 'COMPACTED: Tiny tool B.');
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.stats().maxConcurrent, 1);
+    const final = await app.request('GET', '/tool-compaction');
+    assert.equal(final.body.active, false);
+    assert.equal(final.body.queued, 0);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('compacts MCP server descriptions, serves them through uncompact_description, and restores them on delete', async () => {
+  const serverOriginal = 'Use the dbx database carefully and read before writing. '.repeat(8);
+  const serverCompacted = 'Query DBX carefully; read before writing.';
+  const tools = [];
+  const sections = [
+    { name: 'mcp:dbx', text: `### MCP server: dbx\n\n${serverOriginal}` },
+  ];
+  const fake = fakeCompactionLlm([serverCompacted]);
+  let app;
+  const systemPrompt = {
+    async assemble() {
+      let current = { sections: sections.map((section) => ({ ...section })) };
+      for (const listener of app?.listeners.get('system-prompt/assemble') ?? []) {
+        const next = async () => current;
+        current = await listener(current, {}, next);
+      }
+      return current;
+    },
+  };
+  app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService(), systemPrompt },
+  });
+  try {
+    const before = await app.request('GET', '/servers');
+    const serverBefore = before.body.servers.find((server) => server.serverName === 'dbx');
+    assert.equal(serverBefore.fullDescription, serverOriginal);
+    assert.equal(serverBefore.compactedDescription, null);
+
+    const toolPass = await app.request('POST', '/tool-compaction', {
+      action: 'compact',
+      target: 'tools',
+    });
+    assert.equal(toolPass.status, 200, JSON.stringify(toolPass.body));
+    assert.deepEqual(toolPass.body.result.compacted, []);
+    assert.equal(fake.requests.length, 0);
+    assert.equal((await systemPrompt.assemble()).sections[0].text, `### MCP server: dbx\n\n${serverOriginal}`);
+
+    const serverPass = await app.request('POST', '/tool-compaction', {
+      action: 'compact',
+      target: 'servers',
+    });
+    assert.equal(serverPass.status, 200, JSON.stringify(serverPass.body));
+    assert.deepEqual(serverPass.body.result.compacted, ['dbx']);
+    assert.equal(fake.requests.length, 1);
+    assert.match(fake.requests[0].messages[0].content[0].text, /MCP server name: dbx/u);
+    const presented = await systemPrompt.assemble();
+    assert.equal(
+      presented.sections[0].text,
+      `### MCP server: dbx\n\nCOMPACTED: ${serverCompacted}`,
+    );
+
+    const helper = tools.find((tool) => tool.name === 'uncompact_description');
+    assert.ok(helper, 'the helper registers when only a server description is compacted');
+    assert.equal(await helper.execute({ type: 'server', name: 'dbx' }), serverOriginal);
+    assert.equal(
+      await helper.execute({ type: 'server', name: 'missing' }),
+      'MCP server not found: missing',
+    );
+    assert.equal(
+      await helper.execute({ type: 'tool', name: 'missing' }),
+      'Tool not found: missing',
+    );
+
+    const after = await app.request('GET', '/servers');
+    const serverAfter = after.body.servers.find((server) => server.serverName === 'dbx');
+    assert.equal(serverAfter.fullDescription, serverOriginal);
+    assert.equal(serverAfter.compactedDescription, `COMPACTED: ${serverCompacted}`);
+    const view = await app.request('GET', '/tool-compaction');
+    assert.deepEqual(view.body.compactedServers, ['dbx']);
+    assert.equal(
+      view.body.totalSavedPercent,
+      Math.round((1 - serverCompacted.length / serverOriginal.length) * 100),
+    );
+
+    const deleted = await app.request('POST', '/tool-compaction', { action: 'delete' });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(
+      (await systemPrompt.assemble()).sections[0].text,
+      `### MCP server: dbx\n\n${serverOriginal}`,
+    );
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.deepEqual(stored.tools, {});
+    assert.deepEqual(stored.servers, {});
+  } finally {
+    app.dispose();
+  }
+});
+
+test('renaming a server section does not apply its old compaction description to the new name', async () => {
+  const original = 'Original renamed server instructions. '.repeat(6);
+  const other = 'Other server instructions.';
+  const sections = [
+    { name: 'mcp:old', text: `### MCP server: old\n\n${original}` },
+    { name: 'mcp:new', text: `### MCP server: new\n\n${other}` },
+  ];
+  let app;
+  const systemPrompt = {
+    async assemble() {
+      let current = { sections: sections.map((section) => ({ ...section })) };
+      for (const listener of app?.listeners.get('system-prompt/assemble') ?? []) {
+        const next = async () => current;
+        current = await listener(current, {}, next);
+      }
+      return current;
+    },
+  };
+  app = await boot(SEED, {
+    tools: [],
+    services: { systemPrompt },
+    compactionData: {
+      version: 1,
+      config: { model: null, maxConcurrent: 4 },
+      tools: {},
+      servers: {
+        old: { original, compacted: 'Short old.', updatedAt: 1 },
+      },
+    },
+  });
+  try {
+    const assembled = await systemPrompt.assemble();
+    const oldSection = assembled.sections.find((section) => section.name === 'mcp:old');
+    const newSection = assembled.sections.find((section) => section.name === 'mcp:new');
+    assert.equal(oldSection.text, '### MCP server: old\n\nCOMPACTED: Short old.');
+    assert.equal(newSection.text, `### MCP server: new\n\n${other}`);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('compaction model selector lists configured models, persists a choice, and falls back to the DSH default', async () => {
+  const originalA = 'Original model-selector tool A. '.repeat(10);
+  const originalB = 'Original model-selector tool B. '.repeat(10);
+  const tools = [
+    { name: 'tool_a', description: originalA, parameters: { type: 'object' } },
+  ];
+  const fake = fakeCompactionLlm(['Tiny A.', 'Tiny B.']);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const initial = await app.request('GET', '/tool-compaction');
+    assert.deepEqual(
+      initial.body.models.map((row) => `${row.provider}/${row.model}`),
+      ['probe/m', 'other/m2'],
+    );
+    assert.equal(initial.body.model, null);
+
+    const saved = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      auto: false,
+      model: { provider: 'other', model: 'm2' },
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.deepEqual(saved.body.model, { provider: 'other', model: 'm2' });
+
+    const first = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.deepEqual(
+      fake.requests.map((request) => `${request.provider}/${request.model}`),
+      ['other/m2'],
+    );
+
+    const reset = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      model: null,
+    });
+    assert.equal(reset.status, 200, JSON.stringify(reset.body));
+    assert.equal(reset.body.model, null);
+    tools.push({ name: 'tool_b', description: originalB, parameters: { type: 'object' } });
+    const second = await app.request('POST', '/tool-compaction', { action: 'compact' });
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    assert.deepEqual(
+      fake.requests.map((request) => `${request.provider}/${request.model}`),
+      ['other/m2', 'probe/m'],
+    );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('settings changes update model and concurrency without enqueueing compaction or exposing auto', async () => {
+  const original = 'Original settings description. '.repeat(10);
+  const tools = [{ name: 'echo', description: original, parameters: { type: 'object' } }];
+  const fake = fakeCompactionLlm(['Should never be requested.']);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+    compactionData: {
+      version: 1,
+      config: { model: null, maxConcurrent: 4 },
+      tools: {
+        echo: { original, compacted: 'Existing compaction.', updatedAt: 1 },
+      },
+      servers: {},
+    },
+  });
+  try {
+    const modelSaved = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      model: { provider: 'probe', model: 'm' },
+    });
+    assert.equal(modelSaved.status, 200, JSON.stringify(modelSaved.body));
+    assert.equal('auto' in modelSaved.body, false);
+    assert.deepEqual(modelSaved.body.model, { provider: 'probe', model: 'm' });
+
+    const concurrencySaved = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      maxConcurrent: 2,
+    });
+    assert.equal(concurrencySaved.status, 200, JSON.stringify(concurrencySaved.body));
+    assert.equal(concurrencySaved.body.maxConcurrent, 2);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(fake.requests.length, 0, 'settings changes must not enqueue a compaction job');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('compaction concurrency defaults to 4, persists a validated value, and runs tools concurrently with live progress', async () => {
+  const originals = ['A', 'B', 'C', 'D'].map(
+    (letter) => `Original concurrency tool ${letter} description. `.repeat(8),
+  );
+  const tools = originals.map((description, index) => ({
+    name: `tool_${String.fromCharCode(97 + index)}`,
+    description,
+    parameters: { type: 'object' },
+  }));
+  let releaseA;
+  let releaseB;
+  const gateA = new Promise((resolve) => {
+    releaseA = resolve;
+  });
+  const gateB = new Promise((resolve) => {
+    releaseB = resolve;
+  });
+  const fake = fakeCompactionLlm([
+    async () => {
+      await gateA;
+      return 'Tiny A.';
+    },
+    async () => {
+      await gateB;
+      return 'Tiny B.';
+    },
+    'Tiny C.',
+    'Tiny D.',
+  ]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const initial = await app.request('GET', '/tool-compaction');
+    assert.equal(initial.body.maxConcurrent, 4);
+    const saved = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      maxConcurrent: 2,
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal(saved.body.maxConcurrent, 2);
+    const invalid = await app.request('POST', '/tool-compaction', {
+      action: 'settings',
+      maxConcurrent: 0,
+    });
+    assert.ok(invalid.status >= 400 || invalid.body.ok === false);
+    const still = await app.request('GET', '/tool-compaction');
+    assert.equal(still.body.maxConcurrent, 2);
+
+    const pass = app.request('POST', '/tool-compaction', { action: 'compact' });
+    for (let i = 0; i < 100 && fake.requests.length < 2; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.equal(fake.requests.length, 2, 'two tools must start concurrently');
+    assert.equal(fake.stats().maxConcurrent, 2);
+    const during = await app.request('GET', '/tool-compaction');
+    assert.equal(during.body.active, true);
+    assert.equal(during.body.progress.total, 4);
+    assert.equal(during.body.progress.completed, 0);
+    assert.equal(during.body.progress.running.length, 2);
+
+    releaseA();
+    releaseB();
+    const response = await pass;
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.deepEqual(
+      new Set(response.body.result.compacted),
+      new Set(['tool_a', 'tool_b', 'tool_c', 'tool_d']),
+    );
+    assert.equal(fake.stats().maxConcurrent, 2);
+    assert.equal(tools[0].description, 'COMPACTED: Tiny A.');
+    assert.equal(tools[1].description, 'COMPACTED: Tiny B.');
+    assert.equal(tools[2].description, 'COMPACTED: Tiny C.');
+    assert.equal(tools[3].description, 'COMPACTED: Tiny D.');
+    assert.equal(response.body.progress, null);
+  } finally {
+    releaseA();
+    releaseB();
+    app.dispose();
+  }
+});
+
+test('single-tool regenerate and remove update live tools, preserve a prior compaction on failure, and list failures with codes', async () => {
+  const originalA = 'Original per-tool A description. '.repeat(10);
+  const originalB = 'Original per-tool B description. '.repeat(10);
+  const tools = [
+    { name: 'tool_a', description: originalA, parameters: { type: 'object' } },
+    { name: 'tool_b', description: originalB, parameters: { type: 'object' } },
+  ];
+  const fake = fakeCompactionLlm([
+    'Fresh compacted A.',
+    'Z'.repeat(originalA.length + 10),
+    'Z'.repeat(originalA.length + 10),
+  ]);
+  const app = await boot(SEED, {
+    tools,
+    services: { llm: fake.llm, agentDefaultModel: defaultModelService() },
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null, maxConcurrent: 4 },
+      tools: {
+        tool_a: {
+          original: originalA,
+          compacted: 'Old compacted A.',
+          updatedAt: 1,
+        },
+        tool_b: {
+          original: originalB,
+          compacted: 'Old compacted B.',
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    assert.equal(tools[0].description, 'COMPACTED: Old compacted A.');
+    assert.equal(tools[1].description, 'COMPACTED: Old compacted B.');
+
+    const regenerated = await app.request('POST', '/tool-compaction', {
+      action: 'compact-item',
+      target: 'tools',
+      name: 'tool_a',
+    });
+    assert.equal(regenerated.status, 200, JSON.stringify(regenerated.body));
+    assert.deepEqual(regenerated.body.result.compacted, ['tool_a']);
+    assert.equal(tools[0].description, 'COMPACTED: Fresh compacted A.');
+    assert.equal(tools[1].description, 'COMPACTED: Old compacted B.');
+    let stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.tool_a.compacted, 'Fresh compacted A.');
+
+    const failed = await app.request('POST', '/tool-compaction', {
+      action: 'compact-item',
+      target: 'tools',
+      name: 'tool_a',
+    });
+    assert.equal(failed.status, 200, JSON.stringify(failed.body));
+    assert.equal(failed.body.result.failed.length, 1);
+    assert.equal(failed.body.result.failed[0].code, 'too_long');
+    assert.equal(failed.body.failures.length, 1);
+    assert.equal(failed.body.failures[0].name, 'tool_a');
+    assert.equal(failed.body.failures[0].code, 'too_long');
+    assert.equal(tools[0].description, 'COMPACTED: Fresh compacted A.');
+    stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.tool_a.compacted, 'Fresh compacted A.');
+
+    const removedB = await app.request('POST', '/tool-compaction', {
+      action: 'delete-item',
+      target: 'tools',
+      name: 'tool_b',
+    });
+    assert.equal(removedB.status, 200, JSON.stringify(removedB.body));
+    assert.equal(tools[1].description, originalB);
+    assert.equal(tools[0].description, 'COMPACTED: Fresh compacted A.');
+    const helper = tools.find((tool) => tool.name === 'uncompact_description');
+    assert.ok(helper, 'the helper must remain while another compaction is active');
+    assert.equal(
+      await helper.execute({ type: 'tool', name: 'tool_b' }),
+      'Tool description already provided in full, no further details available.',
+    );
+
+    const removedA = await app.request('POST', '/tool-compaction', {
+      action: 'delete-item',
+      target: 'tools',
+      name: 'tool_a',
+    });
+    assert.equal(removedA.status, 200, JSON.stringify(removedA.body));
+    assert.equal(tools[0].description, originalA);
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+    stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.deepEqual(stored.tools, {});
+  } finally {
+    app.dispose();
+  }
+});
+
+test('deleting all compactions while a pass is active aborts the stream and restores original descriptions', async () => {
+  const original = 'Original abortable description. '.repeat(10);
+  const tools = [{ name: 'tool_a', description: original, parameters: { type: 'object' } }];
+  let started;
+  const startedPromise = new Promise((resolve) => {
+    started = resolve;
+  });
+  const llm = {
+    listProviders: () => [{ id: 'probe', name: 'Probe' }],
+    listModels: async () => [{ id: 'm', name: 'Model M' }],
+    resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'off' }] } }),
+    async *stream(request) {
+      started();
+      await new Promise((resolve, reject) => {
+        const onAbort = () => reject(new Error('stream aborted'));
+        if (request.signal.aborted) {
+          onAbort();
+          return;
+        }
+        request.signal.addEventListener('abort', onAbort, { once: true });
+        const timer = setTimeout(resolve, 5000);
+        if (typeof timer.unref === 'function') timer.unref();
+      });
+      yield { type: 'text-delta', text: 'Too late.' };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+  };
+  const app = await boot(SEED, {
+    tools,
+    services: { llm, agentDefaultModel: defaultModelService() },
+  });
+  try {
+    const pass = app.request('POST', '/tool-compaction', { action: 'compact' });
+    await startedPromise;
+    const deleted = await app.request('POST', '/tool-compaction', { action: 'delete' });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    const response = await pass;
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(tools[0].description, original);
+    assert.equal(tools.some((tool) => tool.name === 'uncompact_description'), false);
+    assert.deepEqual(JSON.parse(readFileSync(compactionPath(app.dir), 'utf8')).tools, {});
+    const view = await app.request('GET', '/tool-compaction');
+    assert.equal(view.body.active, false);
+    assert.equal(view.body.queued, 0);
+    assert.equal(view.body.progress, null);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('stop aborts the active pass without deleting stored compacted descriptions', async () => {
+  const originalA = 'Original preserved description A. '.repeat(10);
+  const originalB = 'Original abortable description B. '.repeat(10);
+  const tools = [
+    { name: 'tool_a', description: originalA, parameters: { type: 'object' } },
+    { name: 'tool_b', description: originalB, parameters: { type: 'object' } },
+  ];
+  let started;
+  const startedPromise = new Promise((resolve) => {
+    started = resolve;
+  });
+  let requestSignal = null;
+  const llm = {
+    listProviders: () => [{ id: 'probe', name: 'Probe' }],
+    listModels: async () => [{ id: 'm', name: 'Model M' }],
+    resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'off' }] } }),
+    async *stream(request) {
+      requestSignal = request.signal;
+      started();
+      await new Promise((resolve, reject) => {
+        const onAbort = () => reject(new Error('stream aborted'));
+        if (request.signal.aborted) {
+          onAbort();
+          return;
+        }
+        request.signal.addEventListener('abort', onAbort, { once: true });
+        const timer = setTimeout(resolve, 5000);
+        if (typeof timer.unref === 'function') timer.unref();
+      });
+      yield { type: 'text-delta', text: 'Too late.' };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+  };
+  const app = await boot(SEED, {
+    tools,
+    services: { llm, agentDefaultModel: defaultModelService() },
+    compactionData: {
+      version: 1,
+      config: { auto: false, model: null, maxConcurrent: 4 },
+      tools: {
+        tool_a: {
+          original: originalA,
+          compacted: 'Existing A compaction.',
+          updatedAt: 1,
+        },
+      },
+    },
+  });
+  try {
+    const pass = app.request('POST', '/tool-compaction', { action: 'compact' });
+    await startedPromise;
+    const stopped = await app.request('POST', '/tool-compaction', { action: 'stop' });
+    assert.equal(stopped.status, 200, JSON.stringify(stopped.body));
+    const response = await pass;
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(requestSignal.aborted, true);
+    assert.equal(tools[0].description, 'COMPACTED: Existing A compaction.');
+    assert.equal(tools[1].description, originalB);
+    const stored = JSON.parse(readFileSync(compactionPath(app.dir), 'utf8'));
+    assert.equal(stored.tools.tool_a.compacted, 'Existing A compaction.');
+    assert.equal(Object.hasOwn(stored.tools, 'tool_b'), false);
+    const view = await app.request('GET', '/tool-compaction');
+    assert.equal(view.body.active, false);
+    assert.equal(view.body.queued, 0);
+    assert.equal(view.body.progress, null);
+    assert.deepEqual(view.body.failures, []);
   } finally {
     app.dispose();
   }
