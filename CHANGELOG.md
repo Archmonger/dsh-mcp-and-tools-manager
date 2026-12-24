@@ -9,6 +9,8 @@ history was kept.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
 ### Added
 
 - Description compaction now covers both tool descriptions and MCP server
